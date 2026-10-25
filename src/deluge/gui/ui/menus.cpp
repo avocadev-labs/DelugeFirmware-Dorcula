@@ -62,6 +62,8 @@
 #include "gui/menu_item/delay/analog.h"
 #include "gui/menu_item/delay/ping_pong.h"
 #include "gui/menu_item/delay/sync.h"
+#include "gui/menu_item/drum/init_voice.h"
+#include "gui/menu_item/drum/voice_defaults.h"
 #include "gui/menu_item/dx/browse.h"
 #include "gui/menu_item/dx/engine_select.h"
 #include "gui/menu_item/dx/global_params.h"
@@ -1522,9 +1524,25 @@ PLACE_SDRAM_BSS Submenu soundEditorRootActionsMenu{
     {&editNameMenu, &sample0RecorderMenu, &sample1RecorderMenu},
 };
 
+// Drum page: the handful of controls that shape a synthesized drum, under drum names. Sweep and
+// Click are fixed patch cables; "Init drum voice" (in Actions) wires the envelopes they rely on.
+PLACE_SDRAM_BSS drum::InitVoice drumInitVoiceMenu{STRING_FOR_DRUM_INIT_VOICE};
+PLACE_SDRAM_BSS patch_cable_strength::Fixed drumSweepMenu{STRING_FOR_DRUM_SWEEP, params::LOCAL_PITCH_ADJUST,
+                                                          PatchSource::ENVELOPE_1};
+PLACE_SDRAM_BSS envelope::Segment drumSweepTimeMenu{STRING_FOR_DRUM_SWEEP_TIME, STRING_FOR_DRUM_SWEEP_TIME,
+                                                    params::LOCAL_ENV_0_DECAY, drum::kSweepEnvelope};
+PLACE_SDRAM_BSS envelope::Segment drumDecayMenu{STRING_FOR_DECAY, STRING_FOR_DRUM_DECAY, params::LOCAL_ENV_0_DECAY, 0};
+PLACE_SDRAM_BSS patch_cable_strength::Fixed drumClickMenu{STRING_FOR_DRUM_CLICK, params::LOCAL_NOISE_VOLUME,
+                                                          PatchSource::ENVELOPE_2};
+PLACE_SDRAM_BSS HorizontalMenu drumPageMenu{
+    STRING_FOR_DRUM_PAGE,
+    {&masterTransposeMenu, &drumSweepMenu, &drumSweepTimeMenu, &drumDecayMenu, &drumClickMenu, &noiseMenu,
+     &clippingMenu, &foldMenu},
+};
+
 PLACE_SDRAM_BSS Submenu soundEditorRootDrumActionsMenu{
     STRING_FOR_ACTIONS,
-    {&drumNameEditMenu, &sample0RecorderMenu, &sample1RecorderMenu},
+    {&drumNameEditMenu, &drumInitVoiceMenu, &sample0RecorderMenu, &sample1RecorderMenu},
 };
 
 PLACE_SDRAM_BSS Submenu soundEditorRootMenu{
@@ -1564,6 +1582,7 @@ PLACE_SDRAM_BSS Submenu soundEditorRootMenuDrum{
     STRING_FOR_SOUND,
     {
         &soundEditorRootDrumActionsMenu,
+        &drumPageMenu,
         &soundMasterMenu,
         &arpMenu,
         &randomizerMenu,
