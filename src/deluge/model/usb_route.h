@@ -44,5 +44,32 @@ enum : uint16_t {
 	ANY_USB = MONO_MASK | PAIR_MASK,
 	ALL = MAIN | ANY_USB,
 	DEFAULT = MAIN,
+	/// The destinations that fall silent while the main mix is held on channels 1-2.
+	MAIN_MIX_CHANNELS = CH1 | CH2 | PAIR12,
 };
+
+constexpr uint32_t kNumChannels = 8;
+constexpr uint32_t kNumPairs = kNumChannels / 2;
+
+/// The bit for one mono channel, 0-based.
+constexpr uint16_t monoBit(uint32_t channel) {
+	return (uint16_t)(CH1 << channel);
+}
+
+/// The bit for one stereo pair, 0-based: pair 0 is channels 1-2.
+constexpr uint16_t pairBit(uint32_t pair) {
+	return (uint16_t)(PAIR12 << pair);
+}
+
+/// The lowest USB destination a route names, mono channels before pairs, or zero when it names none.
+constexpr uint16_t firstDestination(uint16_t route) {
+	const uint16_t usb = route & ANY_USB;
+	return (uint16_t)(usb & (uint16_t)(0u - usb));
+}
+
+/// The route with every USB destination replaced by one (or by none, for zero). Whether the track stays in the
+/// Deluge's own outputs is kept.
+constexpr uint16_t withSingleDestination(uint16_t route, uint16_t destination) {
+	return (uint16_t)((route & ~ANY_USB) | (destination & ANY_USB));
+}
 } // namespace UsbRoute

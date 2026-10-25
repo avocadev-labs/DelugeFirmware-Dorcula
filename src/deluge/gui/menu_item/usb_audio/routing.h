@@ -21,11 +21,14 @@
 #include "gui/menu_item/selection.h"
 #include "gui/menu_item/submenu.h"
 #include "gui/menu_item/toggle.h"
+#include "hid/display/display.h"
 #include "model/output.h"
 #include "model/song/song.h"
 #include "model/usb_route.h"
+#include "model/usb_routing_plan.h"
 #include "processing/engines/usb_audio_stream.h"
 #include "storage/flash_storage.h"
+#include <cstdio>
 
 namespace deluge::gui::menu_item::usb_audio {
 
@@ -33,6 +36,11 @@ namespace deluge::gui::menu_item::usb_audio {
 class ChannelToggle final : public Toggle {
 public:
 	ChannelToggle(l10n::String newName, l10n::String title, uint16_t newBit) : Toggle(newName, title), bit(newBit) {}
+
+	/// Hidden while the main mix holds channels 1-2, where a track would not be heard.
+	bool isRelevant(ModControllableAudio* modControllable, int32_t whichThing) const override {
+		return !UsbRoutingPlan::destinationBlocked(bit);
+	}
 
 	void readCurrentValue() override {
 		Output* output = getCurrentOutput();
@@ -149,6 +157,71 @@ public:
 	void writeCurrentValue() override {
 		deluge::processing::engines::USBAudioStream::setCompensationMs((uint32_t)this->getValue());
 		FlashStorage::usbAudioCompensationMs = (uint8_t)this->getValue();
+	}
+};
+
+/// Whether USB channels 1-2 carry the complete main mix, as the codec receives it, rather than tracks.
+class MainMixOnUsb final : public Toggle {
+public:
+	using Toggle::Toggle;
+
+	void readCurrentValue() override { this->setValue(FlashStorage::usbAudioMainMixOnUsb); }
+
+	void writeCurrentValue() override {
+		FlashStorage::usbAudioMainMixOnUsb = this->getValue();
+		deluge::processing::engines::USBAudioStream::setMainMixOnUsb(this->getValue());
+	}
+};
+
+/// Whether AUTO ROUTE gives each track a mono channel or a stereo pair.
+class TrackMode final : public Selection {
+public:
+	using Selection::Selection;
+
+	void readCurrentValue() override { this->setValue(FlashStorage::usbAudioTrackStereo ? 1 : 0); }
+	void writeCurrentValue() override { FlashStorage::usbAudioTrackStereo = (this->getValue() != 0); }
+
+	deluge::vector<std::string_view> getOptions(OptType optType) override {
+		return {l10n::getView(l10n::String::STRING_FOR_USB_TRACK_MONO),
+		        l10n::getView(l10n::String::STRING_FOR_USB_TRACK_STEREO)};
+	}
+};
+
+/// Reports how many tracks a song-wide routing command touched.
+inline void showTrackCount(uint32_t tracks, char const* oledWording) {
+	if (display->haveOLED()) {
+		char text[40];
+		snprintf(text, sizeof(text), "%lu %s", (unsigned long)tracks, oledWording);
+		display->displayPopup(text);
+	}
+	else {
+		display->displayPopup((uint8_t)(tracks > 255 ? 255 : tracks));
+	}
+}
+
+/// SETTINGS > USB AUDIO > AUTO ROUTE. Runs once per press; nothing reassigns tracks afterwards.
+class AutoRoute final : public MenuItem {
+public:
+	using MenuItem::MenuItem;
+	bool shouldEnterSubmenu() override { return false; }
+
+	MenuItem* selectButtonPress() override {
+		const UsbRoutingPlan::AutoRouteResult result = UsbRoutingPlan::autoRoute(
+		    currentSong, FlashStorage::usbAudioMainMixOnUsb, FlashStorage::usbAudioTrackStereo);
+		showTrackCount(result.routed, result.skipped == 0 ? "tracks routed" : "routed, rest left as is");
+		return NO_NAVIGATION;
+	}
+};
+
+/// SETTINGS > USB AUDIO > RESET ROUTING: takes every track off USB. Main mix membership is kept.
+class ResetRouting final : public MenuItem {
+public:
+	using MenuItem::MenuItem;
+	bool shouldEnterSubmenu() override { return false; }
+
+	MenuItem* selectButtonPress() override {
+		showTrackCount(UsbRoutingPlan::resetAll(currentSong), "tracks taken off USB");
+		return NO_NAVIGATION;
 	}
 };
 

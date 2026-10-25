@@ -220,6 +220,8 @@ enum Entries {
 199: usbAudioReturnPair + 1 (0 = never written)
 200: usbAudioReturnLevel + 1 (0 = never written)
 201: usbAudioCompensationMs
+202: usbAudioMainMixOnUsb + 1 (0 = never written)
+203: usbAudioTrackStereo + 1 (0 = never written)
 */
 
 uint8_t defaultScale;
@@ -269,6 +271,8 @@ uint8_t screensaverTimeoutMinutes;
 uint8_t usbAudioReturnPair;
 uint8_t usbAudioReturnLevel;
 uint8_t usbAudioCompensationMs;
+bool usbAudioMainMixOnUsb;
+bool usbAudioTrackStereo;
 int32_t holdTime;
 
 uint8_t defaultSwingInterval;
@@ -388,6 +392,8 @@ void resetSettings() {
 	usbAudioReturnPair = 1;
 	usbAudioReturnLevel = deluge::processing::engines::USBAudioStream::kReturnLevelDefault;
 	usbAudioCompensationMs = 0;
+	usbAudioMainMixOnUsb = false;
+	usbAudioTrackStereo = false;
 
 	defaultSwingInterval = 8 - defaultMagnitude; // 16th notes
 
@@ -888,9 +894,12 @@ void readSettings() {
 		                          ? (uint8_t)USBAudioStream::kReturnLevelDefault
 		                          : (uint8_t)(buffer[200] - 1);
 		usbAudioCompensationMs = (buffer[201] > USBAudioStream::kCompensationMaxMs) ? 0 : buffer[201];
+		usbAudioMainMixOnUsb = (buffer[202] == 2);
+		usbAudioTrackStereo = (buffer[203] == 2);
 		USBAudioStream::setMasterReturnPair(usbAudioReturnPair);
 		USBAudioStream::setReturnLevel(usbAudioReturnLevel);
 		USBAudioStream::setCompensationMs(usbAudioCompensationMs);
+		USBAudioStream::setMainMixOnUsb(usbAudioMainMixOnUsb);
 	}
 }
 
@@ -1162,6 +1171,8 @@ void writeSettings() {
 	buffer[199] = (uint8_t)(usbAudioReturnPair + 1);
 	buffer[200] = (uint8_t)(usbAudioReturnLevel + 1);
 	buffer[201] = usbAudioCompensationMs;
+	buffer[202] = usbAudioMainMixOnUsb ? 2 : 1;
+	buffer[203] = usbAudioTrackStereo ? 2 : 1;
 
 	R_SFLASH_EraseSector(0x80000 - 0x1000, SPIBSC_CH, SPIBSC_CMNCR_BSZ_SINGLE, 1, SPIBSC_OUTPUT_ADDR_24);
 	R_SFLASH_ByteProgram(0x80000 - 0x1000, buffer.data(), 256, SPIBSC_CH, SPIBSC_CMNCR_BSZ_SINGLE, SPIBSC_1BIT,
