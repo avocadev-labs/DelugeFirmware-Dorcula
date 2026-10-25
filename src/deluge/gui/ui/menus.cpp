@@ -225,6 +225,7 @@
 #include "gui/menu_item/unpatched_param.h"
 #include "gui/menu_item/unpatched_param/pan.h"
 #include "gui/menu_item/usb_audio/routing.h"
+#include "gui/menu_item/usb_audio/routing_list.h"
 #include "gui/menu_item/voice/polyphony.h"
 #include "gui/menu_item/voice/portamento.h"
 #include "gui/menu_item/voice/priority.h"
@@ -1945,7 +1946,17 @@ PLACE_SDRAM_BSS menu_item::Submenu soundEditorRootMenuKitGlobalFX{
     },
 };
 
-// USB audio, per machine: which returning pair joins the song, its level, and the delay compensation.
+// USB audio, per machine: the main mix on channels 1-2, the song's routing in one list, auto-routing and its
+// mono/stereo mode, a reset, then which returning pair joins the song, its level, and the delay compensation.
+PLACE_SDRAM_BSS usb_audio::MainMixOnUsb usbAudioMainMixMenu{STRING_FOR_USB_MAIN_MIX_ON_USB,
+                                                            STRING_FOR_USB_MAIN_MIX_ON_USB};
+PLACE_SDRAM_BSS usb_audio::RoutingList usbAudioRoutingListMenu{STRING_FOR_USB_ROUTING_LIST,
+                                                               STRING_FOR_USB_ROUTING_LIST};
+PLACE_SDRAM_BSS usb_audio::TrackDestination usbTrackDestinationMenu{STRING_FOR_USB_DESTINATION,
+                                                                    STRING_FOR_USB_DESTINATION};
+PLACE_SDRAM_BSS usb_audio::AutoRoute usbAudioAutoRouteMenu{STRING_FOR_USB_AUTO_ROUTE};
+PLACE_SDRAM_BSS usb_audio::TrackMode usbAudioTrackModeMenu{STRING_FOR_USB_TRACK_MODE, STRING_FOR_USB_TRACK_MODE};
+PLACE_SDRAM_BSS usb_audio::ResetRouting usbAudioResetRoutingMenu{STRING_FOR_USB_RESET_ROUTING};
 PLACE_SDRAM_BSS usb_audio::ReturnPair usbAudioReturnMenu{STRING_FOR_USB_RETURN, STRING_FOR_USB_RETURN};
 PLACE_SDRAM_BSS usb_audio::ReturnLevel usbAudioReturnLevelMenu{STRING_FOR_USB_RETURN_LEVEL,
                                                                STRING_FOR_USB_RETURN_LEVEL};
@@ -1956,6 +1967,11 @@ PLACE_SDRAM_BSS Submenu usbAudioSettingsMenu{
     STRING_FOR_USB_AUDIO,
     STRING_FOR_USB_AUDIO,
     {
+        &usbAudioMainMixMenu,
+        &usbAudioRoutingListMenu,
+        &usbAudioAutoRouteMenu,
+        &usbAudioTrackModeMenu,
+        &usbAudioResetRoutingMenu,
         &usbAudioReturnMenu,
         &usbAudioReturnLevelMenu,
         &usbAudioCompensationMenu,

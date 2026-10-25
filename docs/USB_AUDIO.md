@@ -21,7 +21,19 @@ Routing belongs to the track, so launching another clip on the same track keeps 
 
 The track then plays and records the returning audio like a line input, through its own filters, effects, volume and pan. A pair used by a track is not also added to the song mix by `RTN`.
 
-*Settings* — `SETTINGS > USB`. These are saved on the Deluge, not in the song.
+*Routing the whole song from one place* — `SETTINGS > USB AUDIO`. The same per-track routing, without opening each clip: changes made here show up in the clip's `USB` menu and the other way round, because both edit the one setting the track carries.
+
+| Item | What it does |
+|---|---|
+| `MAIN` (Main Mix on 1-2) | On reserves USB channels 1-2 for the complete Deluge main mix in stereo, exactly as the main outputs receive it, after the master filter, volume and compressor. Tracks routed to `1`, `2` or `1-2` are not sent while it is on, and the clip menu stops offering those. The main mix can be recorded alongside the individual tracks |
+| `ROUT` (Routing) | A list of the main mix and every synth, kit and audio track of the song, in the order the arranger shows them, each with a checkbox and its USB destination. Turn SELECT to move; press it on a track to pick `OFF`, a channel or a pair, or on the main mix row to switch it. MIDI and CV tracks render no audio, so they are not listed or numbered |
+| `AUTO` (Auto Route) | One press assigns tracks to consecutive channels in song order: after the main mix pair when that is on, from channel 1 otherwise. The tracks already sent over USB are the ones assigned; if none are, the first tracks of the song are, as many as fit. Each takes one mono channel, or one stereo pair in `STER` mode. Tracks that do not get a channel keep whatever routing they had. It runs once per press and nothing reassigns tracks afterwards, so manual changes and reordering stick until it is pressed again |
+| `MODE` (Track Mode) | `MONO` or `STER`: what `AUTO` gives each track. Mono is the gain-compensated sum of left and right, so a centred track keeps its level. Any track can still be set to a pair or a channel by hand, whatever this says |
+| `RSET` (Reset Routing) | Takes every track off USB. Whether a track stays in the Deluge's own outputs is kept |
+
+Routing and the main-mix membership of tracks are saved in the song. `MAIN` and `MODE` are saved on the Deluge, with the settings below.
+
+*Settings* — `SETTINGS > USB AUDIO`. These are saved on the Deluge, not in the song.
 
 | Item | What it does |
 |---|---|

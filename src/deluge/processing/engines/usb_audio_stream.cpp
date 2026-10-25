@@ -151,6 +151,9 @@ uint32_t stemWindowSamples = 0;
 /// Channels written this window. The first track to name a channel assigns it, any after it add.
 uint16_t channelsWritten = 0;
 
+/// Channels 1-2 carry the main mix as the codec receives it, rather than tracks.
+bool mainMixOnUsb = false;
+
 /// The fixed conversion from mix scale to the 16 bits on the cable, as a multiplier over 2^24. Ten 1.2 dB steps
 /// below unity: a stem is taken before the master compressor and runs hotter than the mix, and this leaves about
 /// 5 dB of headroom on a dense song.
@@ -1199,6 +1202,10 @@ void USBAudioStream::snapshotBeforeTrack(const int32_t* mixNow, uint32_t numSamp
 }
 
 void USBAudioStream::captureStem(uint16_t route, const int32_t* mixNow, uint32_t numSamples) {
+	if (mainMixOnUsb) {
+		// Channels 1-2 are the main mix's; a stem aimed there would only be overwritten, so it is not captured.
+		route &= (uint16_t)~UsbRoute::MAIN_MIX_CHANNELS;
+	}
 	if (numSamples > stemWindowSamples || (route & UsbRoute::ANY_USB) == 0) {
 		return;
 	}
@@ -1292,6 +1299,14 @@ uint32_t USBAudioStream::numReturnPairs() {
 	return kRxPairs;
 }
 
+void USBAudioStream::setMainMixOnUsb(bool on) {
+	mainMixOnUsb = on;
+}
+
+bool USBAudioStream::getMainMixOnUsb() {
+	return mainMixOnUsb;
+}
+
 uint32_t USBAudioStream::consumedReturnFrames() {
 	return returnConsumedRequested;
 }
@@ -1349,26 +1364,34 @@ bool USBAudioStream::readReturnChannel(uint32_t channel, StereoSample* buffer, u
 	return true;
 }
 
-void USBAudioStream::feedMix(uint32_t numSamples, uint32_t renderOffset) {
+void USBAudioStream::feedMix(uint32_t numSamples, uint32_t renderOffset, const StereoSample* mainMix) {
 	advanceReturnBy(numSamples);
 
 	if (!streamActive || numSamples == 0) {
 		return;
 	}
 
+	// The main mix arrives already at codec scale, so its top 16 bits are exactly what the codec plays.
+	const bool mainMixFirst = mainMixOnUsb && mainMix != nullptr;
+	const uint32_t firstStem = mainMixFirst ? 2u : 0u;
+
 	uint32_t w = writeFrame;
 	for (uint32_t i = 0; i < numSamples; i++) {
 		int16_t* const frame = &ring[(w & kRingMask) * kChannels];
 		const uint32_t stemIndex = renderOffset + i;
+		if (mainMixFirst) {
+			frame[0] = (int16_t)(mainMix[i].l >> 16);
+			frame[1] = (int16_t)(mainMix[i].r >> 16);
+		}
 		if (stemIndex < stemWindowSamples) {
-			for (uint32_t c = 0; c < kStemChannels; c++) {
+			for (uint32_t c = firstStem; c < kStemChannels; c++) {
 				// Trimmed before saturating, so the saturation is a guard rather than the normal case.
 				const int32_t trimmed = (int32_t)(((int64_t)stemAccumulator[c][stemIndex] * kStemTrimMultiplier) >> 24);
 				frame[c] = (int16_t)(lshiftAndSaturate<AUDIO_OUTPUT_GAIN_DOUBLINGS>(trimmed >> 1) >> 16);
 			}
 		}
 		else {
-			memset(frame, 0, kFrameBytes);
+			memset(frame + firstStem, 0, (kStemChannels - firstStem) * kSubframeBytes);
 		}
 		w++;
 	}

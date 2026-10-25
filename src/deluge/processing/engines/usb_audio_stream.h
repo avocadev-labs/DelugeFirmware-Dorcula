@@ -55,8 +55,14 @@ public:
 	static void removeTrackFromMix(int32_t* mixNow, uint32_t numSamples);
 
 	/// Hands numSamples of the captured stems to the stream as they reach the codec. renderOffset is where they
-	/// sit in the render window, which is output across several calls.
-	static void feedMix(uint32_t numSamples, uint32_t renderOffset);
+	/// sit in the render window, which is output across several calls. mainMix is the same numSamples as they go to
+	/// the codec, after every master stage; with the main mix on USB it is what channels 1-2 carry.
+	static void feedMix(uint32_t numSamples, uint32_t renderOffset, const StereoSample* mainMix);
+
+	/// Whether USB channels 1-2 carry the Deluge's complete main mix, exactly as the codec receives it, instead of
+	/// tracks. Tracks routed to 1, 2 or 1-2 are not sent while this is on.
+	static void setMainMixOnUsb(bool on);
+	static bool getMainMixOnUsb();
 
 	/* ---- In ---- */
 

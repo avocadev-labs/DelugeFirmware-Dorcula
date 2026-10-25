@@ -91,6 +91,11 @@ extern uint8_t usbAudioReturnPair;
 extern uint8_t usbAudioReturnLevel;
 extern uint8_t usbAudioCompensationMs;
 
+/// USB audio: whether channels 1-2 carry the main mix, and whether AUTO ROUTE gives each track a stereo pair rather
+/// than a mono channel. Per machine, like the rest of SETTINGS > USB AUDIO; the routing itself is saved in the song.
+extern bool usbAudioMainMixOnUsb;
+extern bool usbAudioTrackStereo;
+
 extern ThresholdRecordingMode defaultThresholdRecordingMode;
 
 extern Polarity defaultPatchCablePolarity;
