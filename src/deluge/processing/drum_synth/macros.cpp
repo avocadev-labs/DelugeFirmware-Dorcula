@@ -28,14 +28,14 @@ namespace {
 constexpr float kLinearFullScale = 2.f * 5931642.f;
 } // namespace
 
-Patch::Id macroField(Macro m, Model model) {
+Patch::Id macroField(Macro m, const Patch& patch) {
 	switch (m) {
 	case Macro::FM:
-		return model == Model::SNARE ? Patch::SNARE_MIX : Patch::FM_AMOUNT;
+		return patch.model == Model::SNARE ? Patch::SNARE_MIX : Patch::FM_AMOUNT;
 	case Macro::SWEEP:
 		return Patch::PITCH_AMOUNT;
 	case Macro::DECAY:
-		return Patch::DECAY;
+		return (patch.model == Model::HIHAT && patch[Patch::HAT_OPEN]) ? Patch::OPEN_DECAY : Patch::DECAY;
 	case Macro::TONE:
 		return Patch::FILTER_FREQ;
 	case Macro::CLICK:
@@ -60,6 +60,11 @@ int32_t macroPresetValue(uint8_t value127) {
 	return static_cast<int32_t>(std::clamp(p, -2147483648.0, 2147483647.0));
 }
 
+uint8_t macroValue127(int32_t presetValue) {
+	const double v01 = presetValue / 4294967296.0 + 0.5;
+	return static_cast<uint8_t>(std::clamp(v01 * 127.0 + 0.5, 0.0, 127.0));
+}
+
 void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch& out, Modulation& mod) {
 	out = stored;
 	mod = Modulation{};
@@ -67,7 +72,7 @@ void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch&
 	                                    &mod.filterFreq, &mod.transientVolume, &mod.drive};
 	for (int32_t i = 0; i < kNumMacros; i++) {
 		const auto m = static_cast<Macro>(i);
-		const Patch::Id field = macroField(m, stored.model);
+		const Patch::Id field = macroField(m, stored);
 		const float v01 = macroValue01(m, paramFinalValues[kMacroSlots[i].param]);
 		// The voice adds Modulation to the patch field and clamps to 0-127: zero the field, carry the value
 		out[field] = 0;

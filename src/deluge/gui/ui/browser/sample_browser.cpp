@@ -17,6 +17,7 @@
 
 #include "definitions_cxx.hpp"
 #include "fatfs.hpp"
+#include "gui/menu_item/drum_synth/drum_synth.h"
 #include "hid/button.h"
 #include "model/sample/sample.h"
 #include "modulation/patch/patch_cable_set.h"
@@ -927,6 +928,7 @@ doLoadAsWaveTable:
 			*/
 			OscType current_osc_type = soundEditor.currentSource->getOscType();
 
+			deluge::gui::menu_item::drum_synth::leaveDrumSynthIfActive(OscType::WAVETABLE);
 			soundEditor.currentSource->setOscType(OscType::WAVETABLE);
 
 			error = claimAudioFileForInstrument(makeWaveTableWorkAtAllCosts);
@@ -994,6 +996,7 @@ doLoadAsSample:
 			}
 			*/
 
+			deluge::gui::menu_item::drum_synth::leaveDrumSynthIfActive(OscType::SAMPLE);
 			soundEditor.currentSource->setOscType(OscType::SAMPLE);
 
 			error = claimAudioFileForInstrument();
@@ -1834,6 +1837,7 @@ skipOctaveCorrection:
 
 	if (soundEditor.currentSource->oscType != OscType::SAMPLE) {
 		soundEditor.currentSound->killAllVoices();
+		deluge::gui::menu_item::drum_synth::leaveDrumSynthIfActive(OscType::SAMPLE);
 		soundEditor.currentSource->setOscType(OscType::SAMPLE);
 	}
 
@@ -2000,6 +2004,7 @@ getOut:
 				// Ensure osc type is "sample". For the later drums, calling setupAsSample() does this same thing
 				if (soundEditor.currentSource->oscType != OscType::SAMPLE) {
 					soundEditor.currentSound->killAllVoices();
+					deluge::gui::menu_item::drum_synth::leaveDrumSynthIfActive(OscType::SAMPLE);
 					soundEditor.currentSource->setOscType(OscType::SAMPLE);
 				}
 

@@ -337,6 +337,12 @@ constexpr double kTimeKDecay = (2 * 0.999 / (1.0 - 0.999));
 double slopeTime(uint8_t data2, double amount) {
 	const double val = (data2) / 127.0;
 	const float ret = (1.0 - ((1.0 + amount) * val / (1.0 + amount * std::fabs(val)))) * 2.f;
+	if (ret <= 0.f && data2 > 0) {
+		// At 127 the LXR's curve gives exactly 0: an attack that never rises, a decay that never ends. On the
+		// (monophonic) LXR that's a drone; on the Deluge it would hold a voice forever. Use 126's step instead,
+		// which is still minutes long.
+		return slopeTime(data2 - 1, amount);
+	}
 	return ret > 1.f ? 1.f : ret;
 }
 } // namespace

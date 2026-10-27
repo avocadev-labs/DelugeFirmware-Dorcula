@@ -15,15 +15,12 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 #include "processing/drum_synth/drum_synth.h"
-#include "memory/fast_allocator.h"
 #include "memory/general_memory_allocator.h"
 #include "memory/memory_allocator_interface.h"
-#include "memory/object_pool.h"
 #include "modulation/params/param_manager.h"
 #include "modulation/params/param_set.h"
 #include "processing/sound/sound.h"
 #include "storage/storage_manager.h"
-#include "util/exceptions.h"
 #include <algorithm>
 #include <cstring>
 #include <new>
@@ -31,8 +28,10 @@
 namespace deluge::drum_synth {
 
 namespace {
-using VoicePool = memory::ObjectPool<Voice, memory::fast_allocator>;
-constexpr size_t kPoolSize = 16; // kept ready; more are allocated as needed
+// Released voices are kept for reuse, up to this many; more are allocated as needed and freed when released
+constexpr int32_t kPoolSize = 16;
+void* freeVoices[kPoolSize];
+int32_t freeCount = 0;
 
 } // namespace
 
@@ -52,28 +51,29 @@ void deletePatch(gsl::owner<Patch*> patch) {
 }
 
 gsl::owner<Voice*> acquireVoice() {
-	try {
-		VoicePool& pool = VoicePool::get();
-		if (pool.capacity() != kPoolSize) {
-			pool.resize(kPoolSize);
-		}
-		return pool.acquire().release();
-	} catch (deluge::exception e) {
-		return nullptr;
+	void* memory;
+	if (freeCount > 0) {
+		memory = freeVoices[--freeCount];
 	}
+	else {
+		memory = GeneralMemoryAllocator::get().allocMaxSpeed(sizeof(Voice));
+		if (memory == nullptr) {
+			return nullptr;
+		}
+	}
+	return new (memory) Voice();
 }
 
 void releaseVoice(gsl::owner<Voice*> voice) {
-	if (voice != nullptr) {
-		VoicePool::recycle(voice);
+	if (voice == nullptr) {
+		return;
 	}
-}
-
-void setMacrosFromPatch(ParamManager& paramManager, const Patch& patch) {
-	PatchedParamSet* patched = paramManager.getPatchedParamSet();
-	for (int32_t i = 0; i < kNumMacros; i++) {
-		const Patch::Id field = macroField(static_cast<Macro>(i), patch.model);
-		patched->params[kMacroSlots[i].param].setCurrentValueBasicForSetup(macroPresetValue(patch[field]));
+	voice->~Voice();
+	if (freeCount < kPoolSize) {
+		freeVoices[freeCount++] = voice;
+	}
+	else {
+		delugeDealloc(voice);
 	}
 }
 

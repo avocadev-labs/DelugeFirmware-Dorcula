@@ -18,8 +18,10 @@
 #include "gui/ui/sound_editor.h"
 #include "hid/display/display.h"
 #include "model/model_stack.h"
+#include "model/song/song.h"
 #include "modulation/params/param_collection.h"
 #include "modulation/params/param_manager.h"
+#include "modulation/patch/patch_cable_set.h"
 #include "processing/sound/sound.h"
 #include "processing/source.h"
 #include <array>
@@ -52,9 +54,9 @@ deluge::vector<std::string_view> toVector(const std::array<std::string_view, N>&
 	return {a.begin(), a.end()};
 }
 
-bool isMacroField(Model model, Patch::Id id) {
+bool isMacroField(const Patch& patch, Patch::Id id) {
 	for (int32_t i = 0; i < deluge::drum_synth::kNumMacros; i++) {
-		if (deluge::drum_synth::macroField(static_cast<Macro>(i), model) == id) {
+		if (deluge::drum_synth::macroField(static_cast<Macro>(i), patch) == id) {
 			return true;
 		}
 	}
@@ -100,12 +102,48 @@ void initSoundForDrumSynth(bool resetPatch) {
 	for (int32_t i = 0; i < deluge::drum_synth::kNumMacros; i++) {
 		const auto m = static_cast<Macro>(i);
 		setPatched(modelStack, deluge::drum_synth::macroParam(m),
-		           deluge::drum_synth::macroPresetValue((*patch)[deluge::drum_synth::macroField(m, patch->model)]));
+		           deluge::drum_synth::macroPresetValue((*patch)[deluge::drum_synth::macroField(m, *patch)]));
 	}
 	// ENV1 becomes a gate: the drum-synth envelope shapes the hit, and a shorter ENV1 release cuts it on note-off
 	setPatched(modelStack, params::LOCAL_ENV_0_ATTACK, INT32_MIN);
 	setPatched(modelStack, params::LOCAL_ENV_0_SUSTAIN, INT32_MAX);
 	setPatched(modelStack, params::LOCAL_ENV_0_RELEASE, INT32_MAX);
+	soundEditor.markInstrumentAsEdited();
+}
+
+void leaveDrumSynthIfActive(OscType newType) {
+	Sound* sound = soundEditor.currentSound;
+	if (sound == nullptr || newType == OscType::DRUM_SYNTH || soundEditor.currentSourceIndex != 0
+	    || sound->sources[0].oscType != OscType::DRUM_SYNTH) {
+		return;
+	}
+	char modelStackMemory[MODEL_STACK_MAX_SIZE];
+	ModelStackWithThreeMainThings* modelStack = soundEditor.getCurrentModelStack(modelStackMemory);
+	ParamCollectionSummary* cablesSummary = modelStack->paramManager->getPatchCableSetSummary();
+	auto* cables = static_cast<PatchCableSet*>(cablesSummary->paramCollection);
+	ModelStackWithParamCollection* withCables = modelStack->addParamCollectionSummary(cablesSummary);
+
+	for (int32_t i = 0; i < deluge::drum_synth::kNumMacros; i++) {
+		const auto slot = deluge::drum_synth::kMacroSlots[i];
+		// deletePatchCable() moves the last cable into the deleted one's place, so look again from the start
+		for (int32_t c = 0; c < cables->numPatchCables;) {
+			if (cables->patchCables[c].destinationParamDescriptor.getJustTheParam() == slot.param) {
+				cables->deletePatchCable(withCables, c);
+				c = 0;
+			}
+			else {
+				c++;
+			}
+		}
+		ModelStackWithAutoParam* withParam = modelStack->getPatchedAutoParamFromId(slot.param);
+		if (withParam->autoParam != nullptr) {
+			withParam->autoParam->deleteAutomation(nullptr, withParam);
+			// hybrid (pulse width, wave index): centre; linear (FM feedback): off
+			withParam->autoParam->setCurrentValueInResponseToUserInput(slot.hybrid ? 0 : INT32_MIN, withParam);
+		}
+	}
+	deluge::drum_synth::unassignKnobs(*sound);
+	sound->setupPatchingForAllParamManagers(currentSong); // cable acceptance depended on the drum synth
 	soundEditor.markInstrumentAsEdited();
 }
 
@@ -125,7 +163,7 @@ void Value::writeCurrentValue() {
 
 bool Value::isRelevant(ModControllableAudio* modControllable, int32_t whichThing) const {
 	const Patch* patch = patchOf(modControllable);
-	return patch != nullptr && Patch::isUsed(patch->model, id_) && !isMacroField(patch->model, id_);
+	return patch != nullptr && Patch::isUsed(patch->model, id_) && !isMacroField(*patch, id_);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -137,7 +175,21 @@ void Choice::readCurrentValue() {
 
 void Choice::writeCurrentValue() {
 	if (Patch* patch = currentPatch()) {
-		(*patch)[id_] = static_cast<uint8_t>(getValue());
+		if (id_ == Patch::HAT_OPEN) {
+			// The Decay macro plays whichever decay the hat uses: keep the one it played, load the other
+			char modelStackMemory[MODEL_STACK_MAX_SIZE];
+			ModelStackWithThreeMainThings* modelStack = soundEditor.getCurrentModelStack(modelStackMemory);
+			const int32_t param = deluge::drum_synth::macroParam(Macro::DECAY);
+			const int32_t preset = modelStack->paramManager->getPatchedParamSet()->getValue(param);
+			(*patch)[deluge::drum_synth::macroField(Macro::DECAY, *patch)] = deluge::drum_synth::macroValue127(preset);
+			(*patch)[id_] = static_cast<uint8_t>(getValue());
+			setPatched(
+			    modelStack, param,
+			    deluge::drum_synth::macroPresetValue((*patch)[deluge::drum_synth::macroField(Macro::DECAY, *patch)]));
+		}
+		else {
+			(*patch)[id_] = static_cast<uint8_t>(getValue());
+		}
 		soundEditor.markInstrumentAsEdited();
 	}
 }
@@ -198,7 +250,7 @@ bool ModelSelect::isRelevant(ModControllableAudio* modControllable, int32_t whic
 
 bool MacroParam::isRelevant(ModControllableAudio* modControllable, int32_t whichThing) const {
 	const Patch* patch = patchOf(modControllable);
-	return patch != nullptr && Patch::isUsed(patch->model, deluge::drum_synth::macroField(macro_, patch->model));
+	return patch != nullptr && Patch::isUsed(patch->model, deluge::drum_synth::macroField(macro_, *patch));
 }
 
 } // namespace deluge::gui::menu_item::drum_synth

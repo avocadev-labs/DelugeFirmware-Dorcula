@@ -222,3 +222,36 @@ TEST(DrumSynthTest, modelNamesRoundTrip) {
 		CHECK(ds::modelFromFileName(ds::modelNameForFile(model)) == model);
 	}
 }
+
+TEST(DrumSynthTest, openHatDecayMacroPlaysTheOpenDecay) {
+	Patch stored = Patch::init(Model::HIHAT);
+	stored[Patch::HAT_OPEN] = 1;
+	CHECK(ds::macroField(ds::Macro::DECAY, stored) == Patch::OPEN_DECAY);
+	stored[Patch::HAT_OPEN] = 0;
+	CHECK(ds::macroField(ds::Macro::DECAY, stored) == Patch::DECAY);
+
+	stored[Patch::HAT_OPEN] = 1;
+	int32_t finals[deluge::modulation::params::LOCAL_LAST]{};
+	finals[ds::macroParam(ds::Macro::DECAY)] = hybridFinal(ds::macroPresetValue(40));
+	Patch out;
+	Modulation mod;
+	ds::effectivePatch(stored, finals, out, mod);
+	LONGS_EQUAL(0, out[Patch::OPEN_DECAY]); // played from the macro, not added to it
+	DOUBLES_EQUAL(40, mod.decay, 0.6);
+}
+
+TEST(DrumSynthTest, longestAttackAndDecayStillEnd) {
+	// At 127 the LXR's envelope step is exactly 0; ours uses 126's, so a hit can't hold a voice forever
+	SlopeEg2 eg;
+	eg.setAttack(127);
+	CHECK(eg.attack > 0);
+	eg.setDecay(127);
+	CHECK(eg.decay > 0);
+	CHECK(SlopeEg2::calcDecay(127) > 0);
+}
+
+TEST(DrumSynthTest, macroValue127InvertsPresetValue) {
+	for (int32_t v = 0; v <= 127; v++) {
+		LONGS_EQUAL(v, ds::macroValue127(ds::macroPresetValue(v)));
+	}
+}

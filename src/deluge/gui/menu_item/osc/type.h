@@ -102,6 +102,7 @@ public:
 			soundEditor.currentSound->killAllVoices();
 		}
 
+		drum_synth::leaveDrumSynthIfActive(newValue);
 		soundEditor.currentSound->sources[sourceId_].setOscType(newValue);
 
 		// Patch cable acceptance depends on these types (pulse width; the drum synth's macros)
@@ -115,9 +116,6 @@ public:
 		if (newValue == OscType::DRUM_SYNTH && oldValue != OscType::DRUM_SYNTH) {
 			drum_synth::initSoundForDrumSynth(false);
 			deluge::drum_synth::assignKnobs(*soundEditor.currentSound);
-		}
-		else if (oldValue == OscType::DRUM_SYNTH && newValue != OscType::DRUM_SYNTH) {
-			deluge::drum_synth::unassignKnobs(*soundEditor.currentSound);
 		}
 	}
 

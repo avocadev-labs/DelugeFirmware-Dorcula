@@ -75,8 +75,9 @@ constexpr bool isMacroParam(int32_t p) {
 	return false;
 }
 
-/// The patch field a macro plays, for a model. FM is the snare's tone/noise mix, since the snare has no FM.
-Patch::Id macroField(Macro m, Model model);
+/// The patch field a macro plays. FM is the snare's tone/noise mix, since the snare has no FM; Decay is an open
+/// hi-hat's open decay.
+Patch::Id macroField(Macro m, const Patch& patch);
 
 /// Converts a macro param's final (patched) value to a position on the 0-1 range of the patch field
 float macroValue01(Macro m, int32_t finalValue);
@@ -84,6 +85,8 @@ float macroValue01(Macro m, int32_t finalValue);
 /// The param preset value that puts a macro at `value127` on the patch field's scale (inverse of macroValue01, with
 /// no patch cables)
 int32_t macroPresetValue(uint8_t value127);
+/// The patch-field value (0-127) of a macro param's preset value: the inverse of macroPresetValue
+uint8_t macroValue127(int32_t presetValue);
 
 /// The patch and modulation a voice plays: `stored` with the six macro fields replaced by the params' final values.
 void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch& out, Modulation& mod);
@@ -99,12 +102,9 @@ inline float pitchFactor(uint32_t phaseIncrement) {
 gsl::owner<Patch*> newPatch(Model model);
 void deletePatch(gsl::owner<Patch*> patch);
 
-/// Voices come from a pool in fast memory. Returns nullptr if memory ran out.
+/// Voices come from fast memory, and released ones are kept for reuse. Returns nullptr if memory ran out.
 gsl::owner<Voice*> acquireVoice();
 void releaseVoice(gsl::owner<Voice*> voice);
-
-/// Set a sound's macro params to the values of the given patch
-void setMacrosFromPatch(ParamManager& paramManager, const Patch& patch);
 
 /// Puts the macros on the gold knobs, as FM synth mode does with its modulator levels. Only knob pairs still at their
 /// defaults move: Attack/Release becomes Sweep/Decay (ENV1 is only a gate for a drum synth), the LFO rate/depth pair

@@ -77,9 +77,11 @@ def values(model, changes):
     return v
 
 
-def macro_field(name, model):
+def macro_field(name, model, v):
     if name == "fm":
         return "snareMix" if model == "snare" else "fmAmount"
+    if name == "decay" and model == "hihat" and v["hatOpen"]:
+        return "openDecay"  # an open hat's Decay macro plays its open decay
     return name
 
 
@@ -92,7 +94,7 @@ def preset_value(v127):  # drum_synth::macroPresetValue
 def sound_xml(name, model, v):
     patch_hex = "".join("%02X" % v[k] for k in IDS)
     choke = model == "hihat"
-    macros = "\n".join(f'\t\t\t\t\t\t{param}="{preset_value(v[macro_field(m, model)])}"' for m, param in MACROS)
+    macros = "\n".join(f'\t\t\t\t\t\t{param}="{preset_value(v[macro_field(m, model, v)])}"' for m, param in MACROS)
     return f'''			<sound
 				name="{name}"
 				polyphonic="{'choke' if choke else 'mono'}"

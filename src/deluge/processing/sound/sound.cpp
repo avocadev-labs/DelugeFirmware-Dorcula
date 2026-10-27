@@ -483,6 +483,9 @@ Error Sound::readTagFromFileOrError(Deserializer& reader, char const* tagName, P
 		while (*(tagName = reader.readNextTagOrAttributeName())) {
 			if (!strcmp(tagName, "type")) {
 				sources[1].oscType = stringToOscType(reader.readTagOrAttributeValue());
+				if (sources[1].oscType == OscType::DRUM_SYNTH) {
+					sources[1].oscType = OscType::SINE; // OSC1 only
+				}
 				reader.exitTag("type");
 			}
 			else if (!strcmp(tagName, "volume")) {
@@ -3366,7 +3369,11 @@ Error Sound::readSourceFromFile(Deserializer& reader, int32_t s, ParamManagerFor
 	char const* tagName;
 	while (*(tagName = reader.readNextTagOrAttributeName())) {
 		if (!strcmp(tagName, "type")) {
-			source->setOscType(stringToOscType(reader.readTagOrAttributeValue()));
+			OscType type = stringToOscType(reader.readTagOrAttributeValue());
+			if (type == OscType::DRUM_SYNTH && s != 0) {
+				type = OscType::SINE; // the drum synth is only offered on OSC1, and its macros are OSC1's
+			}
+			source->setOscType(type);
 			reader.exitTag("type");
 		}
 		else if (!strcmp(tagName, "phaseWidth")) {

@@ -24,7 +24,7 @@ is set to Drum synth.
 | **Click and filter** | Transient, Click pitch, Filter type, Resonance, Filter drive, Decimation, Velocity to level |
 
 Only the items a model uses are shown. Values are 0-127 like on the LXR (the macros are 0-50 like other Deluge
-params, covering the same range).
+params, covering the same range). The drum synth is OSC1-only; a file that puts it on OSC2 loads a sine there.
 
 3. The kit-row **Drum** page (phase 0) shows the drum synth's own FM, sweep, decay, tone, click and drive on drum-synth
    rows, in place of the envelope-based sweep and click it uses on other rows. **Actions > Init drum voice** resets
@@ -60,6 +60,13 @@ Selecting Drum synth moves knob pairs that are still at their defaults (switchin
 Cutoff/resonance (Deluge filter), level/pan, delay, reverb, stutter and bitcrush keep their usual jobs. Drive is on
 the Play page and the Drum page, or learn it to any knob.
 
+### Switching back
+
+Changing OSC1 from Drum synth to anything else (in the type menu, or by loading a sample or recording into it)
+gives back what it borrowed: the six macro params go back to their defaults (pulse width and wave index centred, FM
+feedback off), their automation and patch cables are removed, and the moved knobs return. ENV1 stays as it is. The
+drum-synth patch itself is kept, so switching back to Drum synth picks it up again.
+
 ### LXR behaviours on the Deluge
 
 - **Retrigger:** set the row's polyphony to **Mono** and a new hit restarts the voice, as on the LXR (the example
@@ -68,6 +75,8 @@ the Play page and the Drum page, or learn it to any knob.
   shared hat voice.
 - **One-shot:** each hit plays to the end of its amp envelope. A shorter ENV1 release cuts it at note-off instead
   (a gate mode).
+- On a hi-hat, the Decay macro plays whichever decay the hat uses: the open decay when Hat is set to Open. Switching
+  Hat keeps each decay's value.
 - **Repeat** retriggers the first part of the amp envelope (attack sets the repeat length): claps, flams, rolls.
 - **Pitch** follows the Deluge: transpose, OSC1 cents, pitch bend, pitch params and keyboard notes all act on all
   of the voice's oscillators together. Note 60 untransposed plays the LXR's own tuning.
@@ -108,8 +117,11 @@ Details worth knowing:
   VCVT instruction on ARM builds), because the same C++ is undefined on other platforms.
 - **Band-limited table quirk.** Below 440 Hz the LXR's integer log picks octave table 4 for tri/saw/square. Kept.
 - **DC.** Some LXR settings (PWM especially) produce large DC offsets that the LXR's AC-coupled outputs remove.
-  The voice output has a 5 Hz DC remover at block rate for the same effect. This is the only processing that isn't
-  the LXR's.
+  The voice output has a 5 Hz DC remover at block rate for the same effect. Apart from the 127 case above, this is the only
+  place the drum synth departs from the LXR.
+- **Attack or decay at 127.** On the LXR the curve gives a step of exactly 0 there, so the stage never ends (a
+  drone, on a monophonic machine). Here 127 uses 126's step, still minutes long, so a hit can't hold a Deluge voice
+  forever.
 - **Sample rate.** 44.1 kHz instead of the LXR's 44.14 kHz: 1.6 cents lower, inaudible.
 - **Files.** The 32 patch values are one hex attribute, in a fixed order that's only ever appended to; files from
   older versions fill missing values with the model's init values. Older firmware reads `type="drumSynth"` as a
@@ -126,8 +138,9 @@ volume; the master FX (tube/fold/RAT distortion, ring mod, reverb, delay, compre
 | Check | Result |
 |---|---|
 | **Golden test** (`tests/lxr_golden`): the unmodified LXR C code, driven through its own MIDI CC handler, against the port, both on an emulated Cortex-A9 | 39 cases (every model, waveform, filter mode, transient, FM/mix, repeat, slopes, velocity, drive, decimation): **bit-identical** with strict math; with the Deluge's release flags (-ffast-math, no FMA), max 9 LSB difference (-71 dBFS), 60-111 dB SNR |
-| **Unit tests** (`tests/unit/drum_synth_tests.cpp`, host) | 13 new tests (all models play and end, render size doesn't change output, pitch tracking, ARM conversion semantics, table selection, repeat, extreme settings stay finite, macro mapping against the Deluge param formulas, macro substitution, file compatibility, model names). Whole suite: 294/294 pass |
+| **Unit tests** (`tests/unit/drum_synth_tests.cpp`, host) | 16 new tests (all models play and end, render size doesn't change output, pitch tracking, ARM conversion semantics, table selection, repeat, extreme settings stay finite, macro mapping against the Deluge param formulas, macro substitution, file compatibility, model names). Whole suite: 297/297 pass |
 | **Firmware build** | `./dbt build release` clean |
+| **Independent code review** of the integration (voice lifecycle, render path, files, menus, patching) | No crash or memory-safety defects found. Fixed after review: borrowed params left set when OSC1 stopped being a drum synth; attack/decay 127 never ending; pool memory leaked if allocation failed; drum synth on OSC2 from a file; open-hat decay macro |
 | **On hardware** | **not done yet**: nothing has been flashed |
 
 ## Performance
@@ -154,8 +167,8 @@ re-application of unchanged settings, and exact shortcuts for a settled drive sm
 Going further means changing the arithmetic (NEON, fixed point), which would no longer be bit-exact to the LXR.
 
 Memory, against the same build without the drum synth: internal RAM +33 KB (code and menus), SDRAM +97 KB (the
-oscillator and transient tables), firmware image +129 KB. Per voice: 544 bytes, from a pool in fast RAM (16 kept
-ready, the first time a drum synth plays). Per drum-synth oscillator: 33 bytes.
+oscillator and transient tables), firmware image +129 KB. Per voice: 544 bytes in fast RAM, allocated when first needed;
+up to 16 released voices are kept for reuse. Per drum-synth oscillator: 33 bytes.
 
 ## Licensing
 

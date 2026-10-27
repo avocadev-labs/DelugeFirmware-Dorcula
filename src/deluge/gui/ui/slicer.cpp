@@ -18,6 +18,7 @@
 #include "gui/ui/slicer.h"
 #include "definitions_cxx.hpp"
 #include "gui/colour/colour.h"
+#include "gui/menu_item/drum_synth/drum_synth.h"
 #include "gui/ui/browser/sample_browser.h"
 #include "gui/ui/sound_editor.h"
 #include "gui/views/instrument_clip_view.h"
@@ -585,6 +586,7 @@ getOut:
 	// Ensure osc type is "sample"
 	if (soundEditor.currentSource->oscType != OscType::SAMPLE) {
 		soundEditor.currentSound->killAllVoices();
+		deluge::gui::menu_item::drum_synth::leaveDrumSynthIfActive(OscType::SAMPLE);
 		soundEditor.currentSource->setOscType(OscType::SAMPLE);
 	}
 

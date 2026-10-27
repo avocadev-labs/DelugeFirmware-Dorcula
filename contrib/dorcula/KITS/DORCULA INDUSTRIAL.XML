@@ -471,7 +471,7 @@
 					oscAPitchAdjust="0x00000000"
 						oscAPulseWidth="0x5DBB76ED"
 						carrier1Feedback="0x80000000"
-						oscAWavetablePosition="0x8C183061"
+						oscAWavetablePosition="0xD0A14286"
 						modulator1Feedback="0x53A74E9D"
 						modulator2Feedback="0x80000000"
 						carrier2Feedback="0x2142850A">

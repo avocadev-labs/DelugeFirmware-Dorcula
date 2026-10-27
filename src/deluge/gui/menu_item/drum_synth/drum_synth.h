@@ -42,6 +42,12 @@ Patch* currentPatch();
 /// release) so the drum-synth envelope shapes every hit. Used when OSC1 becomes a drum synth and by "Init drum voice".
 void initSoundForDrumSynth(bool resetPatch);
 
+/// Call before changing the type of the source being edited. If it's a drum-synth OSC1 becoming something else,
+/// gives back what the drum synth borrowed: the six macro params go back to their defaults (pulse width and wave
+/// index centred, FM feedback off) with their automation and patch cables removed, and the gold knobs it moved go
+/// back. ENV1 is left as it is.
+void leaveDrumSynthIfActive(OscType newType);
+
 /// One 0-127 setting of the patch
 class Value final : public Integer {
 public:
