@@ -24,6 +24,7 @@
 #include "model/voice/voice.h"
 #include "model/voice/voice_sample.h"
 #include "playback/playback_handler.h"
+#include "processing/drum_synth/drum_synth.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/live/live_pitch_shifter.h"
 #include "processing/source.h"
@@ -80,6 +81,24 @@ bool VoiceUnisonPartSource::noteOn(Voice* voice, Source* source, VoiceSamplePlay
 		DxPatch* patch = source->ensureDxPatch();
 		dxVoice->init(*patch, voice->noteCodeAfterArpeggiation, velocity);
 	}
+	else if (synthMode != SynthMode::FM && source->oscType == OscType::DRUM_SYNTH) [[unlikely]] {
+		// A restarted voice (mono, or a retrigger) keeps its drum-synth voice and restarts it, as the LXR does
+		if (drumSynthVoice == nullptr) {
+			drumSynthVoice = deluge::drum_synth::acquireVoice();
+			if (drumSynthVoice == nullptr) {
+				return false;
+			}
+		}
+		deluge::dsp::lxr::Patch* stored = source->ensureDrumSynthPatch();
+		if (stored == nullptr) {
+			return false;
+		}
+		// Patching has already run for this note, so the macros' final values are current
+		deluge::dsp::lxr::Patch patch;
+		deluge::dsp::lxr::Modulation mod;
+		deluge::drum_synth::effectivePatch(*stored, voice->paramFinalValues.data(), patch, mod);
+		drumSynthVoice->trigger(patch, velocity, mod);
+	}
 	else {
 		if (oscRetriggerPhase != 0xFFFFFFFF) {
 			oscPos = getOscInitialPhaseForZero(source->oscType) + oscRetriggerPhase;
@@ -104,6 +123,11 @@ void VoiceUnisonPartSource::unassign(bool deletingSong) {
 	if (dxVoice != nullptr) {
 		dxEngine->dxVoiceUnassigned(dxVoice);
 		dxVoice = nullptr;
+	}
+
+	if (drumSynthVoice != nullptr) {
+		deluge::drum_synth::releaseVoice(drumSynthVoice);
+		drumSynthVoice = nullptr;
 	}
 
 	if (livePitchShifter != nullptr) {

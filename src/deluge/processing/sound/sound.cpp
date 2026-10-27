@@ -49,6 +49,7 @@
 #include "modulation/patch/patch_cable_set.h"
 #include "modulation/patch/patcher.h"
 #include "playback/playback_handler.h"
+#include "processing/drum_synth/drum_synth.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/sound/sound_instrument.h"
 #include "storage/audio/audio_file_manager.h"
@@ -1348,6 +1349,13 @@ PatchCableAcceptance Sound::maySourcePatchToParam(PatchSource s, uint8_t p, Para
 	}
 
 	PatchedParamSet* patchedParams = paramManager->getPatchedParamSet();
+
+	// A drum-synth OSC1 plays six patch settings from params that would otherwise only apply to FM synth mode or to
+	// other oscillator types (see drum_synth::kMacroSlots): let cables reach them
+	if (sources[0].oscType == OscType::DRUM_SYNTH && synthMode != SynthMode::FM && p != 255
+	    && deluge::drum_synth::isMacroParam(p)) {
+		return PatchCableAcceptance::ALLOWED;
+	}
 
 	switch (p) {
 	case params::GLOBAL_NONE:
@@ -3410,6 +3418,22 @@ Error Sound::readSourceFromFile(Deserializer& reader, int32_t s, ParamManagerFor
 			patch->setEngineMode(reader.readTagOrAttributeValueInt());
 			reader.exitTag("dx7enginemode");
 		}
+		else if (!strcmp(tagName, "drumSynthModel")) {
+			deluge::dsp::lxr::Patch* patch = source->ensureDrumSynthPatch();
+			if (patch != nullptr) {
+				patch->model = deluge::drum_synth::modelFromFileName(reader.readTagOrAttributeValue());
+			}
+			reader.exitTag("drumSynthModel");
+		}
+		else if (!strcmp(tagName, "drumSynthPatch")) {
+			deluge::dsp::lxr::Patch* patch = source->ensureDrumSynthPatch();
+			if (patch != nullptr) {
+				uint8_t bytes[deluge::dsp::lxr::Patch::kNumParams];
+				int len = reader.readTagOrAttributeValueHexBytes(bytes, sizeof bytes);
+				deluge::drum_synth::readPatchBytes(bytes, len, *patch);
+			}
+			reader.exitTag("drumSynthPatch");
+		}
 		/*
 		else if (!strcmp(tagName, "sampleSync")) {
 		    source->sampleSync = stringToBool(reader.readTagContents());
@@ -3755,6 +3779,12 @@ void Sound::writeSourceToFile(Serializer& writer, int32_t s, char const* tagName
 				if (patch->random_detune != 0) {
 					writer.writeAttribute("dx7randomdetune", patch->random_detune);
 				}
+			}
+			goto justCloseTag;
+		}
+		else if (source->oscType == OscType::DRUM_SYNTH && synthMode != SynthMode::FM) {
+			if (source->drumSynthPatch != nullptr) {
+				deluge::drum_synth::writePatch(writer, *source->drumSynthPatch);
 			}
 			goto justCloseTag;
 		}

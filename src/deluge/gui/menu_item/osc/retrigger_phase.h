@@ -89,6 +89,9 @@ public:
 		if (for_modulator_ && sound->getSynthMode() != SynthMode::FM) {
 			return false;
 		}
+		if (!for_modulator_ && source.oscType == OscType::DRUM_SYNTH) {
+			return false; // the drum synth resets its phases itself, as the LXR does
+		}
 		if (source.oscType == OscType::WAVETABLE) {
 			return source.hasAtLeastOneAudioFileLoaded();
 		}

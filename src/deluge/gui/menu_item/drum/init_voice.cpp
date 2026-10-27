@@ -17,6 +17,7 @@
 #include "init_voice.h"
 #include "gui/l10n/l10n.h"
 #include "gui/menu_item/drum/voice_defaults.h"
+#include "gui/menu_item/drum_synth/drum_synth.h"
 #include "gui/menu_item/value_scaling.h"
 #include "gui/ui/sound_editor.h"
 #include "hid/display/display.h"
@@ -32,6 +33,13 @@ bool InitVoice::isRelevant(ModControllableAudio* modControllable, int32_t whichT
 }
 
 MenuItem* InitVoice::selectButtonPress() {
+	// A drum-synth row has its own envelopes: reset its patch to the model's init values instead
+	if (drum_synth::usesDrumSynth(soundEditor.currentModControllable)) {
+		drum_synth::initSoundForDrumSynth(true);
+		display->displayPopup(l10n::get(l10n::String::STRING_FOR_DRUM_INIT_VOICE));
+		return NO_NAVIGATION;
+	}
+
 	char modelStackMemory[MODEL_STACK_MAX_SIZE];
 	ModelStackWithThreeMainThings* modelStack = soundEditor.getCurrentModelStack(modelStackMemory);
 	for (PatchedDefault const& d : kPatchedDefaults) {

@@ -22,6 +22,7 @@
 #include "gui/ui/sound_editor.h"
 #include "memory/memory_allocator_interface.h"
 #include "model/sample/sample.h"
+#include "processing/drum_synth/drum_synth.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/sound/sound.h"
 #include "storage/audio/audio_file_manager.h"
@@ -54,6 +55,8 @@ Source::~Source() {
 		delugeDealloc(dxPatch);
 		dxPatch = nullptr;
 	}
+	deluge::drum_synth::deletePatch(drumSynthPatch);
+	drumSynthPatch = nullptr;
 	destructAllMultiRanges();
 }
 
@@ -297,6 +300,16 @@ doChangeType:
 	if (oscType == OscType::DX7) {
 		ensureDxPatch();
 	}
+	else if (oscType == OscType::DRUM_SYNTH) {
+		ensureDrumSynthPatch();
+	}
+}
+
+deluge::dsp::lxr::Patch* Source::ensureDrumSynthPatch() {
+	if (drumSynthPatch == nullptr) {
+		drumSynthPatch = deluge::drum_synth::newPatch(deluge::dsp::lxr::Model::DRUM);
+	}
+	return drumSynthPatch;
 }
 
 DxPatch* Source::ensureDxPatch() {

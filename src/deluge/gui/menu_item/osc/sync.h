@@ -56,7 +56,7 @@ public:
 	bool isRelevant(ModControllableAudio* modControllable, int32_t whichThing) const override {
 		Sound* sound = static_cast<Sound*>(modControllable);
 		return sound->synthMode != SynthMode::FM && sound->sources[0].oscType != OscType::SAMPLE
-		       && sound->sources[1].oscType != OscType::SAMPLE;
+		       && sound->sources[1].oscType != OscType::SAMPLE && sound->sources[0].oscType != OscType::DRUM_SYNTH;
 	}
 
 	void getColumnLabel(StringBuf& label) override { label.append(l10n::get(l10n::String::STRING_FOR_SYNC)); }

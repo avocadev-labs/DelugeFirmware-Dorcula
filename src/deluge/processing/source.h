@@ -27,6 +27,9 @@ class ParamManagerForTimeline;
 class WaveTable;
 class SampleHolder;
 class DxPatch;
+namespace deluge::dsp::lxr {
+struct Patch;
+}
 
 class Source {
 public:
@@ -46,6 +49,9 @@ public:
 
 	DxPatch* dxPatch;
 	bool dxPatchChanged = false;
+
+	/// Settings of the drum-synth engine, allocated when the oscillator is first set to DRUM_SYNTH
+	deluge::dsp::lxr::Patch* drumSynthPatch = nullptr;
 	SampleRepeatMode repeatMode;
 
 	int8_t timeStretchAmount;
@@ -69,6 +75,7 @@ public:
 	void setOscType(OscType newType);
 
 	DxPatch* ensureDxPatch();
+	deluge::dsp::lxr::Patch* ensureDrumSynthPatch();
 
 private:
 	void destructAllMultiRanges();

@@ -64,6 +64,7 @@
 #include "gui/menu_item/delay/sync.h"
 #include "gui/menu_item/drum/init_voice.h"
 #include "gui/menu_item/drum/voice_defaults.h"
+#include "gui/menu_item/drum_synth/drum_synth.h"
 #include "gui/menu_item/dx/browse.h"
 #include "gui/menu_item/dx/engine_select.h"
 #include "gui/menu_item/dx/global_params.h"
@@ -1527,17 +1528,84 @@ PLACE_SDRAM_BSS Submenu soundEditorRootActionsMenu{
 // Drum page: the handful of controls that shape a synthesized drum, under drum names. Sweep and
 // Click are fixed patch cables; "Init drum voice" (in Actions) wires the envelopes they rely on.
 PLACE_SDRAM_BSS drum::InitVoice drumInitVoiceMenu{STRING_FOR_DRUM_INIT_VOICE};
-PLACE_SDRAM_BSS patch_cable_strength::Fixed drumSweepMenu{STRING_FOR_DRUM_SWEEP, params::LOCAL_PITCH_ADJUST,
-                                                          PatchSource::ENVELOPE_1};
-PLACE_SDRAM_BSS envelope::Segment drumSweepTimeMenu{STRING_FOR_DRUM_SWEEP_TIME, STRING_FOR_DRUM_SWEEP_TIME,
-                                                    params::LOCAL_ENV_0_DECAY, drum::kSweepEnvelope};
-PLACE_SDRAM_BSS envelope::Segment drumDecayMenu{STRING_FOR_DECAY, STRING_FOR_DRUM_DECAY, params::LOCAL_ENV_0_DECAY, 0};
-PLACE_SDRAM_BSS patch_cable_strength::Fixed drumClickMenu{STRING_FOR_DRUM_CLICK, params::LOCAL_NOISE_VOLUME,
-                                                          PatchSource::ENVELOPE_2};
+namespace dsm = deluge::gui::menu_item::drum_synth;
+// Envelope-based sweep, decay and click: for rows whose OSC1 isn't a drum synth (which has its own, below)
+PLACE_SDRAM_BSS dsm::UnlessDrumSynth<patch_cable_strength::Fixed> drumSweepMenu{
+    STRING_FOR_DRUM_SWEEP, params::LOCAL_PITCH_ADJUST, PatchSource::ENVELOPE_1};
+PLACE_SDRAM_BSS dsm::UnlessDrumSynth<envelope::Segment> drumSweepTimeMenu{
+    STRING_FOR_DRUM_SWEEP_TIME, STRING_FOR_DRUM_SWEEP_TIME, params::LOCAL_ENV_0_DECAY, drum::kSweepEnvelope};
+PLACE_SDRAM_BSS dsm::UnlessDrumSynth<envelope::Segment> drumDecayMenu{STRING_FOR_DECAY, STRING_FOR_DRUM_DECAY,
+                                                                      params::LOCAL_ENV_0_DECAY, 0};
+PLACE_SDRAM_BSS dsm::UnlessDrumSynth<patch_cable_strength::Fixed> drumClickMenu{
+    STRING_FOR_DRUM_CLICK, params::LOCAL_NOISE_VOLUME, PatchSource::ENVELOPE_2};
+
+// Drum synth (OscType::DRUM_SYNTH, ported from the LXR-02) --------------------------------------------------------
+// The six macros are patched params: learnable to gold knobs, automatable per step, patchable.
+using dsm::MacroParam;
+using DsMacro = ::deluge::drum_synth::Macro;
+using DsId = deluge::dsp::lxr::Patch::Id;
+PLACE_SDRAM_BSS MacroParam dsFmMenu{STRING_FOR_DS_FM, DsMacro::FM};
+PLACE_SDRAM_BSS MacroParam dsSweepMenu{STRING_FOR_DRUM_SWEEP, DsMacro::SWEEP};
+PLACE_SDRAM_BSS MacroParam dsDecayMenu{STRING_FOR_DRUM_DECAY, DsMacro::DECAY};
+PLACE_SDRAM_BSS MacroParam dsToneMenu{STRING_FOR_DS_TONE, DsMacro::TONE};
+PLACE_SDRAM_BSS MacroParam dsClickMenu{STRING_FOR_DRUM_CLICK, DsMacro::CLICK};
+PLACE_SDRAM_BSS MacroParam dsDriveMenu{STRING_FOR_DRIVE, DsMacro::DRIVE};
+
+PLACE_SDRAM_BSS dsm::ModelSelect dsModelMenu{STRING_FOR_MODEL};
+PLACE_SDRAM_BSS dsm::Choice dsOscWaveMenu{STRING_FOR_DS_OSC_WAVE, DsId::OSC_WAVE};
+PLACE_SDRAM_BSS dsm::Value dsCoarseMenu{STRING_FOR_DS_COARSE, DsId::OSC_COARSE};
+PLACE_SDRAM_BSS dsm::Value dsFineMenu{STRING_FOR_DS_FINE, DsId::OSC_FINE};
+PLACE_SDRAM_BSS dsm::Choice dsModWaveMenu{STRING_FOR_DS_MOD_WAVE, DsId::MOD_WAVE};
+PLACE_SDRAM_BSS dsm::Value dsModCoarseMenu{STRING_FOR_DS_MOD_COARSE, DsId::MOD_COARSE};
+PLACE_SDRAM_BSS dsm::Choice dsMod2WaveMenu{STRING_FOR_DS_MOD2_WAVE, DsId::MOD2_WAVE};
+PLACE_SDRAM_BSS dsm::Value dsMod2CoarseMenu{STRING_FOR_DS_MOD2_COARSE, DsId::MOD2_COARSE};
+PLACE_SDRAM_BSS dsm::Value dsMod2LevelMenu{STRING_FOR_DS_MOD2_LEVEL, DsId::FM2_AMOUNT};
+PLACE_SDRAM_BSS dsm::Choice dsMixModeMenu{STRING_FOR_DS_MIX_MODE, DsId::MIX_MODE};
+PLACE_SDRAM_BSS dsm::Value dsNoisePitchMenu{STRING_FOR_DS_NOISE_PITCH, DsId::NOISE_FREQ};
+PLACE_SDRAM_BSS dsm::Value dsPwmMenu{STRING_FOR_DS_PWM, DsId::PWM_AMOUNT};
+PLACE_SDRAM_BSS dsm::Value dsSweepTimeMenu{STRING_FOR_DRUM_SWEEP_TIME, DsId::PITCH_DECAY};
+PLACE_SDRAM_BSS dsm::Value dsSweepCurveMenu{STRING_FOR_DS_SWEEP_CURVE, DsId::PITCH_SLOPE};
+PLACE_SDRAM_BSS dsm::Value dsAttackMenu{STRING_FOR_ATTACK, DsId::ATTACK};
+PLACE_SDRAM_BSS dsm::Value dsCurveMenu{STRING_FOR_DS_CURVE, DsId::SLOPE};
+PLACE_SDRAM_BSS dsm::Value dsRepeatMenu{STRING_FOR_DS_REPEAT, DsId::REPEAT};
+PLACE_SDRAM_BSS dsm::Value dsOpenDecayMenu{STRING_FOR_DS_OPEN_DECAY, DsId::OPEN_DECAY};
+PLACE_SDRAM_BSS dsm::Choice dsHatOpenMenu{STRING_FOR_DS_HAT_OPEN, DsId::HAT_OPEN};
+PLACE_SDRAM_BSS dsm::Choice dsTransientMenu{STRING_FOR_DS_TRANSIENT, DsId::TRANS_WAVE};
+PLACE_SDRAM_BSS dsm::Value dsTransPitchMenu{STRING_FOR_DS_TRANS_PITCH, DsId::TRANS_PITCH};
+PLACE_SDRAM_BSS dsm::Choice dsFilterTypeMenu{STRING_FOR_DS_FILTER, DsId::FILTER_TYPE};
+PLACE_SDRAM_BSS dsm::Value dsResoMenu{STRING_FOR_RESONANCE, DsId::FILTER_RESO};
+PLACE_SDRAM_BSS dsm::Value dsFilterDriveMenu{STRING_FOR_DS_FILTER_DRIVE, DsId::FILTER_DRIVE};
+PLACE_SDRAM_BSS dsm::Value dsDecimationMenu{STRING_FOR_DECIMATION, DsId::DECIMATION};
+PLACE_SDRAM_BSS dsm::Choice dsVelocityMenu{STRING_FOR_DS_VELOCITY, DsId::VELOCITY_TO_VOLUME};
+
+PLACE_SDRAM_BSS HorizontalMenu dsPlayMenu{
+    STRING_FOR_DS_PLAY,
+    {&dsFmMenu, &dsSweepMenu, &dsDecayMenu, &dsToneMenu, &dsClickMenu, &dsDriveMenu},
+};
+PLACE_SDRAM_BSS HorizontalMenu dsOscMenu{
+    STRING_FOR_DS_OSCS,
+    {&dsOscWaveMenu, &dsCoarseMenu, &dsFineMenu, &dsModWaveMenu, &dsModCoarseMenu, &dsMod2WaveMenu, &dsMod2CoarseMenu,
+     &dsMod2LevelMenu, &dsMixModeMenu, &dsNoisePitchMenu, &dsPwmMenu},
+};
+PLACE_SDRAM_BSS HorizontalMenu dsEnvMenu{
+    STRING_FOR_DS_ENVS,
+    {&dsSweepTimeMenu, &dsSweepCurveMenu, &dsAttackMenu, &dsCurveMenu, &dsRepeatMenu, &dsOpenDecayMenu, &dsHatOpenMenu},
+};
+PLACE_SDRAM_BSS HorizontalMenu dsClickFilterMenu{
+    STRING_FOR_DS_CLICK_FILTER,
+    {&dsTransientMenu, &dsTransPitchMenu, &dsFilterTypeMenu, &dsResoMenu, &dsFilterDriveMenu, &dsDecimationMenu,
+     &dsVelocityMenu},
+};
+PLACE_SDRAM_BSS Submenu drumSynthMenu{
+    STRING_FOR_DRUM_SYNTH,
+    {&dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu},
+};
+
+// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead
 PLACE_SDRAM_BSS HorizontalMenu drumPageMenu{
     STRING_FOR_DRUM_PAGE,
-    {&masterTransposeMenu, &drumSweepMenu, &drumSweepTimeMenu, &drumDecayMenu, &drumClickMenu, &noiseMenu,
-     &clippingMenu, &foldMenu},
+    {&masterTransposeMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu, &dsDecayMenu,
+     &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
 };
 
 PLACE_SDRAM_BSS Submenu soundEditorRootDrumActionsMenu{

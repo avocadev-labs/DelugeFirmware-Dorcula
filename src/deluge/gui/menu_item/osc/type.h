@@ -16,6 +16,7 @@
  */
 #pragma once
 #include "definitions_cxx.hpp"
+#include "gui/menu_item/drum_synth/drum_synth.h"
 #include "gui/menu_item/formatted_title.h"
 #include "gui/menu_item/selection.h"
 #include "gui/menu_item/submenu.h"
@@ -29,6 +30,7 @@
 #include <hid/display/oled.h>
 
 extern gui::menu_item::Submenu dxMenu;
+extern gui::menu_item::Submenu drumSynthMenu;
 
 namespace deluge::gui::menu_item::osc {
 class Type final : public Selection, public FormattedTitle {
@@ -38,20 +40,51 @@ public:
 	void beginSession(MenuItem* navigatedBackwardFrom) override { Selection::beginSession(navigatedBackwardFrom); }
 
 	bool mayUseDx() const { return !soundEditor.editingKit() && sourceId_ == 0; }
+	/// The drum synth is offered in kits as well as synths, on OSC1
+	bool mayUseDrumSynth() const { return sourceId_ == 0; }
+
+	/// The oscillator types on offer, in menu order. getOptions() lists their names in the same order.
+	deluge::vector<OscType> availableTypes() const {
+		deluge::vector<OscType> types = {OscType::SINE,          OscType::TRIANGLE, OscType::SQUARE,
+		                                 OscType::ANALOG_SQUARE, OscType::SAW,      OscType::ANALOG_SAW_2,
+		                                 OscType::WAVETABLE};
+		if (soundEditor.currentSound->getSynthMode() == SynthMode::RINGMOD) {
+			return types;
+		}
+		types.push_back(OscType::SAMPLE);
+		if (mayUseDx()) {
+			types.push_back(OscType::DX7);
+		}
+		if (mayUseDrumSynth()) {
+			types.push_back(OscType::DRUM_SYNTH);
+		}
+		types.push_back(OscType::INPUT_L);
+		if (AudioEngine::micPluggedIn || AudioEngine::lineInPluggedIn) {
+			types.push_back(OscType::INPUT_R);
+			types.push_back(OscType::INPUT_STEREO);
+		}
+		return types;
+	}
 
 	void readCurrentValue() override {
-		int32_t rawVal = static_cast<int32_t>(soundEditor.currentSound->sources[sourceId_].oscType);
-		if (!mayUseDx() && rawVal > static_cast<int32_t>(OscType::DX7)) {
-			rawVal -= 1;
+		OscType current = soundEditor.currentSound->sources[sourceId_].oscType;
+		const deluge::vector<OscType> types = availableTypes();
+		if (!(AudioEngine::micPluggedIn || AudioEngine::lineInPluggedIn)
+		    && (current == OscType::INPUT_R || current == OscType::INPUT_STEREO)) {
+			current = OscType::INPUT_L; // shown as the single "Input" option
 		}
-		setValue(rawVal);
+		int32_t index = 0;
+		for (size_t i = 0; i < types.size(); i++) {
+			if (types[i] == current) {
+				index = static_cast<int32_t>(i);
+			}
+		}
+		setValue(index);
 	}
 	void writeCurrentValue() override {
 		OscType oldValue = soundEditor.currentSound->sources[sourceId_].oscType;
-		auto newValue = getValue<OscType>();
-		if (!mayUseDx() && static_cast<int32_t>(newValue) >= static_cast<int32_t>(OscType::DX7)) {
-			newValue = static_cast<OscType>(static_cast<int32_t>(newValue) + 1);
-		}
+		const deluge::vector<OscType> types = availableTypes();
+		const OscType newValue = types[std::clamp<int32_t>(getValue(), 0, static_cast<int32_t>(types.size()) - 1)];
 
 		const auto needs_unassignment = {
 		    OscType::INPUT_L,
@@ -59,6 +92,7 @@ public:
 		    OscType::INPUT_STEREO,
 		    OscType::SAMPLE,
 		    OscType::DX7,
+		    OscType::DRUM_SYNTH,
 
 		    // Haven't actually really determined if this needs to be here - maybe not?
 		    OscType::WAVETABLE,
@@ -70,8 +104,20 @@ public:
 
 		soundEditor.currentSound->sources[sourceId_].setOscType(newValue);
 
-		if (oldValue == OscType::SQUARE || newValue == OscType::SQUARE) {
+		// Patch cable acceptance depends on these types (pulse width; the drum synth's macros)
+		if (oldValue == OscType::SQUARE || newValue == OscType::SQUARE || oldValue == OscType::DRUM_SYNTH
+		    || newValue == OscType::DRUM_SYNTH) {
 			soundEditor.currentSound->setupPatchingForAllParamManagers(currentSong);
+		}
+
+		// Becoming a drum synth: point the macros (which borrow OSC1's pulse width and wave index, and the FM
+		// feedback params) at the patch, and make ENV1 a gate
+		if (newValue == OscType::DRUM_SYNTH && oldValue != OscType::DRUM_SYNTH) {
+			drum_synth::initSoundForDrumSynth(false);
+			deluge::drum_synth::assignKnobs(*soundEditor.currentSound);
+		}
+		else if (oldValue == OscType::DRUM_SYNTH && newValue != OscType::DRUM_SYNTH) {
+			deluge::drum_synth::unassignKnobs(*soundEditor.currentSound);
 		}
 	}
 
@@ -100,6 +146,10 @@ public:
 			options.emplace_back(l10n::getView(STRING_FOR_DX7));
 		}
 
+		if (mayUseDrumSynth()) {
+			options.emplace_back(l10n::getView(STRING_FOR_DRUM_SYNTH));
+		}
+
 		if (AudioEngine::micPluggedIn || AudioEngine::lineInPluggedIn) {
 			options.emplace_back(l10n::getView(STRING_FOR_INPUT_LEFT));
 			options.emplace_back(l10n::getView(STRING_FOR_INPUT_RIGHT));
@@ -118,10 +168,14 @@ public:
 	}
 
 	MenuItem* selectButtonPress() override {
-		if (soundEditor.currentSound->sources[sourceId_].oscType != OscType::DX7) {
+		switch (soundEditor.currentSound->sources[sourceId_].oscType) {
+		case OscType::DX7:
+			return &dxMenu;
+		case OscType::DRUM_SYNTH:
+			return &drumSynthMenu;
+		default:
 			return nullptr;
 		}
-		return &dxMenu;
 	}
 
 	[[nodiscard]] bool showColumnLabel() const override { return false; }
@@ -130,7 +184,7 @@ public:
 		oled_canvas::Canvas& image = OLED::main;
 
 		const OscType osc_type = soundEditor.currentSound->sources[sourceId_].oscType;
-		if (osc_type == OscType::DX7) {
+		if (osc_type == OscType::DX7 || osc_type == OscType::DRUM_SYNTH) {
 			const auto option = getOptions(OptType::FULL)[getValue()].data();
 			return image.drawStringCentered(option, slot.start_x, slot.start_y + kHorizontalMenuSlotYOffset + 5,
 			                                kTextTitleSpacingX, kTextTitleSizeY, slot.width);
