@@ -48,6 +48,28 @@ Routing and the main-mix membership of tracks are saved in the song. `MAIN` and 
 - Delay compensation delays the Deluge's summed tracks and their reverb send. Audio arriving over USB is not delayed.
 - 8 out and 4 in is the most a Full Speed USB connection carries at once at 16-bit, 44.1 kHz.
 
+## Reading the routing from a computer
+
+A computer can ask which tracks the loaded song has and where each one goes, over the existing JSON sysex
+(`F0 00 21 7B 01 04 <seq> {json} F7`, the same channel the file commands use). Send
+
+```json
+{"song": {"offset": 0, "lines": 8}}
+```
+
+and the Deluge answers on the same MIDI port with `F0 00 21 7B 01 05 <seq> {json} F7`:
+
+```json
+{"^song": {"rev": 123456, "name": "SONG012", "dir": "SONGS", "mainMix": 0, "count": 11, "offset": 0,
+  "tracks": [{"index": 0, "name": "KICKS", "type": "kit", "usb": 3}, ...]}}
+```
+
+- `tracks` lists routable tracks (MIDI and CV left out) in song order, at most 8 per reply. Ask again with `offset` 8, 16, … while `offset + 8 < count`.
+- `usb` is the track's routing bits exactly as saved in the song: bit 0 = main outputs, bits 1–8 = mono on USB channel 1–8, bits 9–12 = stereo on pair 1-2, 3-4, 5-6, 7-8. A track can have several.
+- `mainMix` 1 means channels 1-2 carry the main mix, so any track destination on them is silent.
+- `rev` changes whenever the song, the main mix setting, or any track's name, type or routing changes. Poll page 0 and fetch the rest only when `rev` differs. The Deluge sends nothing unasked.
+- `name` and `dir` are the song's own; a new song that was never saved has an empty `name`. Names are cut at 40 characters, and characters that cannot travel in sysex (quotes, backslashes, non-ASCII) show as `?`.
+
 ## Known limitations
 - While connected as a USB audio device, the Deluge cannot host a USB MIDI controller. MIDI to and from the computer still works.
 - Tracks are sent dry and before the master effects and volume.

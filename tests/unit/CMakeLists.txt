@@ -92,6 +92,7 @@ add_executable(UnitTests
         notes_state_tests.cpp
         iterance_migration_tests.cpp
         waveform_peak_math_tests.cpp
+        usb_song_report_tests.cpp
 )
 add_test(NAME UnitTests
         COMMAND UnitTests)
