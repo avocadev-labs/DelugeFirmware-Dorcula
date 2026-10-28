@@ -12,6 +12,8 @@
 #include "io/midi/midi_engine.h"
 #include "io/midi/sysex.h"
 #include "memory/general_memory_allocator.h"
+#include "model/song/song.h"
+#include "model/usb_song_report.h"
 #include "processing/engines/audio_engine.h"
 #include "scheduler_api.h"
 #include "util/containers.h"
@@ -760,6 +762,30 @@ void smSysex::doPing(MIDICable& cable, JsonDeserializer& reader) {
 	sendMsg(cable, jWriter);
 }
 
+// Lists the loaded song's tracks and USB routing; see UsbSongReport.
+void smSysex::reportSong(MIDICable& cable, JsonDeserializer& reader) {
+	uint32_t offset = 0;
+	uint32_t lines = UsbSongReport::kMaxTracksPerPage;
+	char const* tagName;
+	reader.match('{');
+	while (*(tagName = reader.readNextTagOrAttributeName())) {
+		if (!strcmp(tagName, "offset")) {
+			offset = reader.readTagOrAttributeValueInt();
+		}
+		else if (!strcmp(tagName, "lines")) {
+			lines = reader.readTagOrAttributeValueInt();
+		}
+		else {
+			reader.exitTag();
+		}
+	}
+	reader.match('}');
+
+	startReply(jWriter, reader);
+	UsbSongReport::writeReply(jWriter, currentSong, offset, lines);
+	sendMsg(cable, jWriter);
+}
+
 uint32_t smSysex::decodeDataFromReader(JsonDeserializer& reader, uint8_t* dest, uint32_t destMax) {
 	char zip = 0;
 	if (!reader.readChar(&zip) || zip) // skip separator, fail if not there.
@@ -845,6 +871,10 @@ void smSysex::handleNextSysEx() {
 		}
 		else if (!strcmp(tagName, "ping")) {
 			doPing(de.cable, parser);
+			goto done;
+		}
+		else if (!strcmp(tagName, "song")) {
+			reportSong(de.cable, parser);
 			goto done;
 		}
 		parser.exitTag();
