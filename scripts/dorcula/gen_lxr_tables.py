@@ -1,12 +1,14 @@
 # Extracts the LXR DSP lookup tables verbatim into one C++ source for the Deluge port.
-import re, sys
+import re
+import sys
 
 root = sys.argv[1]
 out = sys.argv[2]
 
 
 def grab(path, name):
-    s = open(root + path, encoding="latin-1").read()
+    with open(root + path, encoding="latin-1") as f:
+        s = f.read()
     m = re.search(r"\b" + re.escape(name) + r"\s*\[[^=]*=\s*\{", s)
     assert m, name
     i = m.end()
@@ -17,7 +19,7 @@ def grab(path, name):
         depth += (c == "{") - (c == "}")
         j += 1
     body = s[i : j - 1]
-    body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    body = re.sub(r"/\*.*?\*/", "", body, flags=re.DOTALL)
     body = re.sub(r"//[^\n]*", "", body)
     nums = re.findall(r"-?0x[0-9A-Fa-f]+|-?\d+\.\d*(?:[eE][-+]?\d+)?|-?\d+", body)
     return nums
@@ -31,7 +33,8 @@ tri = grab(D + "wavetable.c", "triTable")
 
 
 def grab_rows(path, name):
-    s = open(root + path, encoding="latin-1").read()
+    with open(root + path, encoding="latin-1") as f:
+        s = f.read()
     m = re.search(r"\b" + re.escape(name) + r"\s*\[[^=]*=\s*\{", s)
     i = m.end()
     depth = 1
@@ -40,7 +43,7 @@ def grab_rows(path, name):
         c = s[j]
         depth += (c == "{") - (c == "}")
         j += 1
-    body = re.sub(r"/\*.*?\*/", "", s[i : j - 1], flags=re.S)
+    body = re.sub(r"/\*.*?\*/", "", s[i : j - 1], flags=re.DOTALL)
     body = re.sub(r"//[^\n]*", "", body)
     out = []
     for r in re.findall(r"\{([^{}]*)\}", body):
