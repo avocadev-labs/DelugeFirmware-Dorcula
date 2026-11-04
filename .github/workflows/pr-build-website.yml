@@ -18,7 +18,8 @@ permissions:
 
 jobs:
   build-website:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, which Playwright's chromium does not support yet
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: website
