@@ -41,7 +41,7 @@ on:
         - release
 
 permissions:
-  contents: write #required to update release tags
+  contents: read # the build only uploads an artifact; release-build.yml creates the release in its own job
 
 jobs:
   build:
