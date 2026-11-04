@@ -8,6 +8,7 @@ on:
       - 'next'
       - 'release/**'
       - 'main'
+      - 'dorcula/**'
   pull_request:
     branches:
       - 'next'

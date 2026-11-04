@@ -1,6 +1,9 @@
 name: Run tests
 
 on:
+  push:
+    branches:
+      - "dorcula/**"
   pull_request:
     branches:
       - "release/**"
