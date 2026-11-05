@@ -186,6 +186,50 @@ up to 16 released voices are kept for reuse. Per drum-synth oscillator: 33 bytes
 
 ## Installing (only when approved)
 
-Not flashed. When you decide to try it, back up the SD card, copy `deluge.bin` to it as you would any community
-firmware build, and keep the current firmware on hand to roll back. First things to check: the type menu, a
-drum-synth row playing and saving/reloading, the example kit loading, and Voice usage with a busy kit.
+Not flashed yet. The firmware is a normal community-firmware `.bin`; one file runs on both OLED and 7SEG units.
+
+### Getting the file
+
+Every push to a `dorcula/**` branch and every PR builds it. On the run's page under **Artifacts**, download
+`dev_Release_build_bundle` and take the `deluge-*.bin` out of it (the `.elf`, `.hex`, `.map` and `.nmdump` are debug
+aids, not for the SD card). From a terminal:
+
+```sh
+gh run list --branch dorcula/drum-synth --workflow "Pull Request Build" --limit 1
+gh run download <run-id> -n dev_Release_build_bundle -D firmware/
+```
+
+Check the size before every install: a `.bin` of 0 bytes or of about 3.5 MB and larger can make a 7SEG Deluge
+inoperable (Synthstrom's warning). This build is about 1.9 MB.
+
+### Before the first install
+
+- Back up the whole SD card. `SONGS`, `KITS`, `SYNTHS` and `SAMPLES` stay untouched by the update, but a backup is the
+  only way back if a bug corrupts a save.
+- Note the current firmware: hold **SHIFT**, press the **SELECT** knob, scroll to **Firmware Version**.
+- 7SEG units: hold the bottom-left pad while powering on to read the bootloader number. 0006 to 0008 need nothing;
+  0003 to 0005, or no number at all, need Synthstrom's bootloader precautions first. OLED units: the logo must animate
+  at boot with no static; otherwise the bootloader needs updating via Synthstrom support.
+- Keep the current firmware's `.bin` (official or community) somewhere safe to roll back with.
+
+### Installing
+
+1. Remove the SD card and put it in the computer.
+2. Move any existing `.bin` off the card's root. The updater refuses to work with two or more `.bin` files.
+3. Copy the new `deluge-*.bin` into the card's root folder. Optionally also copy
+   `contrib/dorcula/KITS/DORCULA INDUSTRIAL.XML` into `KITS`.
+4. Eject safely, reinsert, and with the Deluge **off** hold **SHIFT** while powering on. A 7SEG shows `UPDA` with a
+   spinner, then `DONE`; an OLED shows an updating screen. It takes about a minute.
+5. Recheck **Firmware Version**; it should read the `v1_3_0-dev+<date>-<sha>` from the file name.
+
+If the update doesn't start, the usual causes are macOS dotfiles on the card root (delete them), a card the Deluge
+can't read (`CArd` on screen: reseat or swap the card), or a bootloader that needs updating. A power loss mid-update
+is recoverable by repeating the procedure.
+
+### Rolling back
+
+Copy the saved previous `.bin` to the card root (alone), hold **SHIFT** while powering on.
+
+### First things to check
+
+The type menu, a drum-synth row playing and saving/reloading, the example kit loading, and Voice usage with a busy kit.

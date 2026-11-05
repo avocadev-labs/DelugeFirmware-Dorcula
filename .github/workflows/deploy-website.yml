@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   build-website:
+    # The website is upstream's; this fork has no GitHub Pages, so the job is skipped here.
+    if: github.repository == 'SynthstromAudible/DelugeFirmware'
     # ubuntu-latest is 26.04, which Playwright's chromium does not support yet
     runs-on: ubuntu-24.04
     defaults:
@@ -88,6 +90,8 @@ jobs:
           path: website/dist
 
   build-doxygen:
+    # The website is upstream's; this fork has no GitHub Pages, so the job is skipped here.
+    if: github.repository == 'SynthstromAudible/DelugeFirmware'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -113,6 +117,8 @@ jobs:
           path: "./build/html"
 
   deploy:
+    # The website is upstream's; this fork has no GitHub Pages, so the job is skipped here.
+    if: github.repository == 'SynthstromAudible/DelugeFirmware'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
