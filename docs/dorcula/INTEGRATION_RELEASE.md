@@ -1,11 +1,12 @@
 # Integration build: drum machine + USB-Audio-1.0 multichannel
 
-Branch `dorcula/integration`. Test binary `1.3.0-dev-6a97694f`. Built 2026-11-06. **Not flashed. Not hardware-tested.**
+Branch `dorcula/integration`. Test binary `1.3.0-dev-d9882e64`. Built 2026-11-06. **Not flashed. Not hardware-tested.**
+It supersedes `6a97694f` (same folder), which had none of the drum-synth task branches.
 
 | | |
 |---|---|
-| Binary | `Hardware/DELUGE Backup CARD/_Firmware 2026-11-06/integration-6a97694f/Dorcula-USB-integration-6a97694f.bin` |
-| Size / SHA-256 | 1,913,840 B / `d99b0b21937e81c92d039fc10d7de4bf59b01da6003710ff4a3c287c1e24bb71` |
+| Binary | `Hardware/DELUGE Backup CARD/_Firmware 2026-11-06/integration-d9882e64/Dorcula-USB-integration-d9882e64.bin` |
+| Size / SHA-256 | 1,934,524 B / `6a6bce0eed98e6d9ca3d85161f4f8d4bd324e9a1d9051f03b3b72c079c897ec0` |
 | Build | `./dbt configure -DENABLE_SYSEX_LOAD=YES && ./dbt build release` (same sysex-load flag as the USB builds flashed before) |
 
 ## Sources
@@ -15,9 +16,10 @@ Branch `dorcula/integration`. Test binary `1.3.0-dev-6a97694f`. Built 2026-11-06
 | LXR-02 drum engine + drum machine | `dorcula/drum-output-type` (PR #3) | 285817b7 drum page, 82d513bf LXR voices, fedd823e review fixes, 6744b30a MOD7+KIT drum machine | upstream main 13c7aee9 (2026-10-25) |
 | USB multichannel | `dorcula/usb-song-report` | cef09150 USB-Audio-1.0 (sticknobills), dd5f367a docs, bc2f774a routing menu, 45eba5c2 song-report sysex | upstream bfd4a0b5 (2026-10-13) |
 | OLED snapshot fix | `dorcula/oled-flicker` (PR #4) | ec3be95c | 6744b30a |
-
-The `lxr-trigger-timing`, `lxr-lfo-control`, `lxr-presets` and `lxr-piano-mode` branches had no commits beyond 6744b30a
-when this was built, so nothing from them is in it.
+| Trigger-timing fix (task 01) | `dorcula/lxr-trigger-timing` (PR #12) | 2a0308d5 | 6744b30a |
+| LFO control (task 03) | `dorcula/lxr-lfo-control` (PR #8) | a8b6fcd4 | 6744b30a |
+| Drum Piano (task 04) | `dorcula/lxr-piano-mode` (PRs #6, #7) | 15681b3b groundwork, 2645bc32 layout | 6744b30a |
+| Drum-synth presets (task 06) | `dorcula/lxr-presets` (PRs #9-#11) | 8bd66563 library, 9581ee9a factory table, 8e8e9b3/0b05e189 menu + user files | 6744b30a |
 
 ## Change log (on top of `dorcula/drum-output-type`)
 
@@ -36,6 +38,18 @@ when this was built, so nothing from them is in it.
 3. **95384880:** a song saved on an upstream #5055 build (e.g. a246bb9) with an audio track input of `"usb"` now loads
    as USB return 1-2 instead of silently becoming NONE.
 4. **6a97694f: merge of the OLED snapshot fix (PR #4).**
+5. **f3c89250, b6abb50a: merges of the trigger-timing fix (PR #12) and LFO control (PR #8).** Only the unit-test list
+   conflicted.
+6. **0fb8418f: merge of the Drum Piano (PRs #6, #7).** `drum_synth.h` declarations kept from both sides.
+7. **d9882e64: merge of the presets (PRs #9-#11).** The factory library (104 presets, `factory_presets.h`) replaces
+   the piano's own 12-preset list (`drum_synth_presets.h`, removed): each PRESET row offers the factory presets of its
+   category (`guessCategory`, as the Presets page opens on), 16 at most so one row holds them. The kit, demo and
+   drum-machine headers are regenerated from `drum_presets.py` with PR #8's `drumFm`... param names. The menu gets
+   Presets first and Modulation last.
+8. **Modulation routing survives preset loads (in 0fb8418f and d9882e64).** The piano and preset branches predate
+   PR #8's Mod A/B targets, which live in the patch. Loading a preset (PRESET pad or Presets page) used to copy the
+   whole patch, which turned the row's routing off; it now keeps the sound's targets, and matching a patch to its
+   factory preset ignores them. One helper, `drum_synth::withModSlotTargets`, also used by `reinitPatch`.
 
 ### What was checked statically
 
@@ -67,9 +81,10 @@ see `docs/USB_AUDIO.md`.
 | Check | Result |
 |---|---|
 | `./dbt build release` | OK. No compiler warnings; one linker note (RWX LOAD segment) from the unchanged upstream linker script |
-| `./dbt test` | 9/9 CTest suites passed. UnitTests: 307 tests, 571,186 checks, 0 failed (19 DrumSynth, 4 DrumVoiceDefaults, 7 UsbSongReport) |
-| Internal SRAM, static | 2,050,772 B (+4,640 vs drum-only build). Internal heap left: 1,062,188 B |
-| SDRAM bss | 399,536 B (+311,696 vs drum-only, mostly USB stream buffers; SDRAM is 64 MB) |
+| `./dbt test` | 9/9 CTest suites passed. UnitTests: 357 tests, 636,608 checks, 0 failed (d9882e64; was 307 at 6a97694f) |
+| ELF size (d9882e64) | text 1,862,836 B, data 71,668 B, bss 711,000 B |
+| Internal SRAM, static | 2,050,772 B at 6a97694f (+4,640 vs drum-only build), internal heap left 1,062,188 B. Not re-measured for d9882e64 |
+| SDRAM bss | 399,536 B at 6a97694f (+311,696 vs drum-only, mostly USB stream buffers; SDRAM is 64 MB) |
 | CPU (estimate only) | The LXR oscillator alone costs 3.0-6.8 % of the 400 MHz CPU per voice (qemu instruction counts, `tests/lxr_bench`, 2026-10-27; the DSP is unchanged since). An 8-row drum machine is about 24-54 % before filters, FX and USB. **Not measured on hardware.** |
 
 There are no unit tests for the USB stream engine or `usb_routing_plan`; neither source branch had any.
@@ -92,7 +107,7 @@ There are no unit tests for the USB stream engine or `usb_routing_plan`; neither
 ## Hardware test checklist
 
 Run after flashing, with the card backed up first. Tick each item, and note the firmware shown under SETTINGS > FIRMWARE
-VERSION (`6a97694f`).
+VERSION (`d9882e64`).
 
 **Boot and system**
 - [ ] Boots to the last song; OLED shows no artefacts; SETTINGS > Voice usage readable
@@ -122,6 +137,12 @@ VERSION (`6a97694f`).
 - [ ] Edit one row's drum page: the other rows don't change
 - [ ] Save a drum-synth row as a preset, load it in another kit; values are identical
 - [ ] Sequencer: probability, iterance, fill, nudge and automation on drum rows
+- [ ] Mod A/B: set a target, patch LFO 1 to the amount; it modulates. Then load a preset (Presets page and a PRESET
+      pad): the target and the modulation stay
+- [ ] Drum Piano layout: PITCH rows play pitched hits (root pad records); a PRESET row shows its category's presets,
+      lit pad = loaded, pressing one loads and auditions it
+- [ ] Drum synth > Presets: browse every category, Save preset writes `DRUMSYNTH/<CAT>/xxx001.XML`, never overwrites
+- [ ] Adjacent steps on one row (16ths, long decay): single clean attack each, no double hit (PR #12)
 
 **MIDI**
 - [ ] MIDI clock in from the DAW: tempo follows; start, stop and continue work; no drift over 5 minutes
