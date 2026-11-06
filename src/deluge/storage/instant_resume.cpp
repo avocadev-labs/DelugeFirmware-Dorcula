@@ -41,7 +41,6 @@ constexpr const char* kSlotPaths[kNumSlots] = {"RESUME/SLOT_A.XML", "RESUME/SLOT
 constexpr const char* kBadPaths[kNumSlots] = {"RESUME/SLOT_A.BAD", "RESUME/SLOT_B.BAD"};
 constexpr const char* kSongBeginning = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<song\n";
 constexpr const char* kSongEnd = "\n</song>\n";
-constexpr const char* kSequenceAttribute = "resumeSequence";
 constexpr const char* kOriginAttribute = "resumeOrigin";
 
 // Wait this long after the last change, so a snapshot doesn't land in the middle of a burst of edits
@@ -143,7 +142,8 @@ void restoreOrigin(const String& origin) {
 /// Loads one slot, guarded by its .BAD marker. @return true if the song is now the snapshot
 bool loadSlot(int32_t slot) {
 	String origin;
-	if (readCompleteSequence(kSlotPaths[slot], &origin) == 0) {
+	const uint32_t sequence = readCompleteSequence(kSlotPaths[slot], &origin);
+	if (sequence == 0) {
 		return false;
 	}
 	FIL marker;
@@ -152,12 +152,12 @@ bool loadSlot(int32_t slot) {
 	}
 	f_close(&marker);
 
-	Song* songBefore = currentSong;
 	currentSong->setSongFullPath(kSlotPaths[slot]);
 	if (openUI(&loadSongUI)) {
 		loadSongUI.performLoad();
 	}
-	const bool loaded = currentSong != songBefore;
+	// Not by comparing song pointers: the loaded song (or the blank one after a failure) can reuse the old one's memory
+	const bool loaded = currentSong->resumeSequence == sequence;
 	if (loaded) {
 		restoreOrigin(origin);
 	}

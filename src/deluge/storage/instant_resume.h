@@ -27,6 +27,9 @@ class Serializer;
 /// to the song it came from. A snapshot that crashed the boot is skipped the next time (a .BAD file beside it).
 namespace deluge::instant_resume {
 
+/// The song attribute holding a snapshot's number; Song reads it back so a restore can tell the snapshot loaded
+constexpr const char* kSequenceAttribute = "resumeSequence";
+
 /// The song changed since the last snapshot: a new one is due once it settles.
 void noteSongChanged();
 
