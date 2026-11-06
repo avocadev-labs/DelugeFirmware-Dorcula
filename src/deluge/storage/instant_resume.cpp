@@ -23,7 +23,6 @@
 #include "hid/display/display.h"
 #include "model/settings/runtime_feature_settings.h"
 #include "model/song/song.h"
-#include "playback/playback_handler.h"
 #include "processing/engines/audio_engine.h"
 #include "storage/flash_storage.h"
 #include "storage/storage_manager.h"
@@ -171,7 +170,7 @@ bool loadSlot(int32_t slot) {
 bool mayWriteNow() {
 	return bootOver && changed && FlashStorage::defaultStartupSongMode == StartupSongMode::INSTANT_RESUME
 	       && static_cast<uint32_t>(AudioEngine::audioSampleTimer - changeTime) >= kSettleSamples
-	       && !playbackHandler.isEitherClockActive() && currentUIMode == UI_MODE_NONE && getCurrentUI() == getRootUI()
+	       && currentUIMode == UI_MODE_NONE && getCurrentUI() == getRootUI()
 	       && audioRecorder.recordingSource == AudioInputChannel::NONE && currentSong != nullptr;
 }
 
