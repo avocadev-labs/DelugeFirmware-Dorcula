@@ -1637,6 +1637,10 @@ unknownTag:
 				reader.tryReadingFirmwareTagFromFile(tagName, false);
 				reader.exitTag(tagName);
 			}
+			else if (!strcmp(tagName, deluge::instant_resume::kSequenceAttribute)) {
+				resumeSequence = reader.readTagOrAttributeValueInt();
+				reader.exitTag(deluge::instant_resume::kSequenceAttribute);
+			}
 			else if (!strcmp(tagName, "sessionLayout")) {
 				sessionLayout = (SessionLayoutType)reader.readTagOrAttributeValueInt();
 				reader.exitTag("sessionLayout");

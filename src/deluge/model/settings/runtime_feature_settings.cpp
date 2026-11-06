@@ -363,7 +363,8 @@ void RuntimeFeatureSettings::writeSettingsToFile() {
 	}
 
 	writer.writeClosingTag(TAG_RUNTIME_FEATURE_SETTINGS);
-	if (writer.closeFileAfterWriting() != Error::NONE) {
+	// With its path, so the check reopens the file: without one it measures the closed file and always fails
+	if (writer.closeFileAfterWriting(RUNTIME_FEATURE_SETTINGS_NEW_FILE) != Error::NONE) {
 		return; // the old file stays
 	}
 	f_unlink(RUNTIME_FEATURE_SETTINGS_FILE); // May give error, but no real consequence from that.
