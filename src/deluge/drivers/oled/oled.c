@@ -23,6 +23,7 @@
 #include "drivers/dmac/dmac.h"
 #include "drivers/oled/oled.h"
 #include "drivers/rspi/rspi.h"
+#include <string.h>
 
 void MainOLED_WCom(char data) {
 	R_RSPI_SendBasic8(SPI_CHANNEL_OLED_MAIN, data);
@@ -99,9 +100,32 @@ const uint8_t* oledFrameQueue[OLED_FRAME_QUEUE_SIZE];
 volatile bool spiBusCurrentlySending = false;
 volatile uint8_t oledFrameQueueReadPos = 0;
 uint8_t oledFrameQueueWritePos = 0;
+const uint8_t* volatile oledFrameInFlight = NULL;
 
-/// Enqueue an OLED frame for DMA out. Not safe to call from an interrupt. Identical frames already
-/// in flight or queued are deduplicated to avoid redundant full-frame transfers.
+// Frames are DMA'd from these copies, never from the UI's canvases: a frame takes ~1.5 ms on the 4 MHz bus, and a
+// redraw that starts in that window (more likely the busier the audio engine keeps the main loop) put a half-cleared,
+// half-drawn canvas on the panel - a one-frame flicker. One copy can be on the bus while the other takes the newest
+// frame.
+static uint8_t oledFrameSnapshots[2][OLED_FRAME_BYTES] __attribute__((aligned(CACHE_LINE_SIZE)));
+// The snapshot holding the newest frame queued or sent, or NULL before the first one
+static uint8_t* newestSnapshot = NULL;
+
+/// The snapshot a new frame may be written into: never the one on the bus.
+static uint8_t* writableSnapshot() {
+	if (oledFrameInFlight == oledFrameSnapshots[0]) {
+		return oledFrameSnapshots[1];
+	}
+	if (oledFrameInFlight == oledFrameSnapshots[1]) {
+		return oledFrameSnapshots[0];
+	}
+	// Nothing on the bus: reuse the newest one, so a frame still waiting for the OLED select gets replaced
+	// rather than a second transfer queued behind it
+	return newestSnapshot != NULL ? newestSnapshot : oledFrameSnapshots[0];
+}
+
+/// Enqueue an OLED frame for DMA out. Not safe to call from an interrupt. The image is copied, so the caller may
+/// redraw it straight away. A frame identical to the newest one queued or sent is skipped.
+/// @param image a full frame, OLED_FRAME_BYTES long
 void enqueueOLEDFrame(const uint8_t* image) {
 	// arguably should always be on but there's a chance it works out if a duplicate frame is already queued
 	if (((oledFrameQueueWritePos + 1) & (OLED_FRAME_QUEUE_SIZE - 1)) == oledFrameQueueReadPos) {
@@ -112,7 +136,15 @@ void enqueueOLEDFrame(const uint8_t* image) {
 	}
 
 	ENTER_CRITICAL_SECTION();
-	// Skip if this exact frame is already in flight or already queued.
+	if (newestSnapshot != NULL && memcmp(newestSnapshot, image, OLED_FRAME_BYTES) == 0) {
+		goto exit;
+	}
+	uint8_t* snapshot = writableSnapshot();
+	memcpy(snapshot, image, OLED_FRAME_BYTES);
+	newestSnapshot = snapshot;
+	image = snapshot;
+
+	// Skip if this snapshot is already queued: it now holds the newest frame.
 	if (oledFrameQueue[oledFrameQueueReadPos] == image) {
 		goto exit;
 	}
