@@ -65,11 +65,7 @@ bool isMacroField(const Patch& patch, Patch::Id id) {
 
 const Patch* patchOf(const ModControllableAudio* modControllable) {
 	const auto* sound = static_cast<const Sound*>(modControllable);
-	if (sound == nullptr || sound->getSynthMode() == SynthMode::FM) {
-		return nullptr;
-	}
-	const Source& source = sound->sources[0];
-	return source.oscType == OscType::DRUM_SYNTH ? source.drumSynthPatch : nullptr;
+	return sound == nullptr ? nullptr : deluge::drum_synth::drumSynthPatchOf(*sound);
 }
 
 void setPatched(ModelStackWithThreeMainThings* modelStack, int32_t param, int32_t value) {
@@ -99,11 +95,7 @@ void initSoundForDrumSynth(bool resetPatch) {
 	}
 	char modelStackMemory[MODEL_STACK_MAX_SIZE];
 	ModelStackWithThreeMainThings* modelStack = soundEditor.getCurrentModelStack(modelStackMemory);
-	for (int32_t i = 0; i < deluge::drum_synth::kNumMacros; i++) {
-		const auto m = static_cast<Macro>(i);
-		setPatched(modelStack, deluge::drum_synth::macroParam(m),
-		           deluge::drum_synth::macroPresetValue((*patch)[deluge::drum_synth::macroField(m, *patch)]));
-	}
+	deluge::drum_synth::setMacrosFromPatch(modelStack, *patch);
 	// ENV1 becomes a gate: the drum-synth envelope shapes the hit, and a shorter ENV1 release cuts it on note-off
 	setPatched(modelStack, params::LOCAL_ENV_0_ATTACK, INT32_MIN);
 	setPatched(modelStack, params::LOCAL_ENV_0_SUSTAIN, INT32_MAX);

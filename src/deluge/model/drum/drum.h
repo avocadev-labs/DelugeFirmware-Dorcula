@@ -19,6 +19,7 @@
 
 #include "definitions_cxx.hpp"
 #include "io/midi/learned_midi.h"
+#include "model/drum/drum_piano.h"
 #include "model/voiced.h"
 #include "modulation/arpeggiator.h"
 #include <cstdint>
@@ -56,6 +57,8 @@ public:
 
 	bool auditioned;
 	uint8_t lastMIDIChannelAuditioned; // Primarily for MPE purposes
+
+	deluge::drum_piano::Settings piano; // How the drum piano keyboard layout plays this drum
 
 	int8_t lastExpressionInputsReceived[2][kNumExpressionDimensions];
 

@@ -2,8 +2,10 @@
 // comparison with the original LXR code is done separately by tests/lxr_golden (it needs the LXR sources and qemu).
 #include "CppUTest/TestHarness.h"
 #include "dsp/lxr/lxr_voice.h"
+#include "model/drum/drum_piano.h"
 #include "processing/drum_synth/drum_machine_rows.h"
 #include "processing/drum_synth/drum_synth.h"
+#include "processing/drum_synth/drum_synth_presets.h"
 #include <cmath>
 #include <vector>
 
@@ -277,5 +279,39 @@ TEST(DrumSynthTest, drumMachineStartsWithAKickAndOnlyHatsChoke) {
 	CHECK(ds::kDrumMachineRows[0].model == Model::DRUM); // the bottom row
 	for (const ds::DrumMachineRow& row : ds::kDrumMachineRows) {
 		CHECK_EQUAL(row.model == Model::HIHAT, row.choke);
+	}
+}
+
+TEST(DrumSynthTest, presetsFitOnePadRowAndAreInRange) {
+	CHECK(std::size(ds::kDrumSynthPresets) <= deluge::drum_piano::kPadsPerRow);
+	for (const ds::DrumSynthPreset& preset : ds::kDrumSynthPresets) {
+		for (int32_t id = 0; id < Patch::kNumParams; id++) {
+			CHECK_TEXT(preset.values[id] <= Patch::maxValue(static_cast<Patch::Id>(id)), preset.name);
+		}
+	}
+}
+
+TEST(DrumSynthTest, drumMachineRowsAreAmongThePresets) {
+	// So a new drum machine's rows show their preset pad lit
+	for (const ds::DrumMachineRow& row : ds::kDrumMachineRows) {
+		bool found = false;
+		for (const ds::DrumSynthPreset& preset : ds::kDrumSynthPresets) {
+			found |= (Patch{preset.model, preset.values} == Patch{row.model, row.values});
+		}
+		CHECK_TEXT(found, row.name);
+	}
+}
+
+TEST(DrumSynthTest, presetsPlayAndEndAcrossTheDrumPianoRange) {
+	namespace dp = deluge::drum_piano;
+	const int32_t lowest = dp::noteCodeForPad(dp::kMinPitch, 0) - dp::kRootNoteCode;
+	const int32_t highest = dp::noteCodeForPad(dp::kMaxPitch, dp::kPadsPerRow - 1) - dp::kRootNoteCode;
+	for (const ds::DrumSynthPreset& preset : ds::kDrumSynthPresets) {
+		for (int32_t semitones : {lowest, 0, highest}) {
+			const auto s =
+			    renderHit(Patch{preset.model, preset.values}, 44100 * 20, kBlockSize, std::exp2(semitones / 12.f));
+			CHECK_TEXT(peak(s) > 0, preset.name);
+			CHECK_TEXT(static_cast<int32_t>(s.size()) < 44100 * 20, preset.name);
+		}
 	}
 }
