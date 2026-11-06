@@ -124,7 +124,8 @@ level).
 
 ## Drum machine
 
-In clip view (or automation or keyboard view), hold **MOD7** and press **KIT**, as MOD7 + SYNTH makes an FM synth.
+In clip view (or automation or keyboard view), hold **MOD7** (the STUTTER gold-knob mode button, knob mode 6) and
+press **KIT**, as MOD7 + SYNTH makes an FM synth.
 This makes a new kit with eight drum-synth rows, bottom to top: KICK, SNARE, CLAP, CL HAT, OP HAT (the hats choke
 each other), TOM, RIM, CYMBAL. They are presets from the example kit, each row's Sound set up exactly as the kit saves
 it (`Sound::setupAsDrumSynth`). As with any new kit, the clip must be empty when coming from another instrument type.
@@ -137,6 +138,29 @@ as a kit.
 The rows come from `DRUM_MACHINE` in `scripts/dorcula/make_drum_synth_kit.py`, which writes
 `src/deluge/processing/drum_synth/drum_machine_rows.h`; rerun it after changing a preset. Host tests check that every
 row plays and ends, and that its values are in range.
+
+## Machines (SHIFT + SELECT)
+
+In clip or keyboard view, **hold SHIFT and turn SELECT** on a drum-synth sound to step through eight machines, one
+per preset category: BD (kick), SD (snare), CP (clap), CH (closed hat), OH (open hat), LT (tom), RS (rim / perc),
+CY (cymbal). Clockwise goes to the next, counter-clockwise to the previous, wrapping round. The display shows the
+machine (OLED: `BD Kick`, 7-segment: `BD`).
+
+- **Which sound:** a synth track whose OSC1 is the drum synth, or a kit's **selected row** when the kit isn't in
+  affect-entire. Other rows and tracks are untouched. Anywhere else, SHIFT + SELECT browses presets as it always did.
+- **Each machine keeps its own patch:** leaving a machine stores its patch with the macros' current settings, so going
+  back gives it back as it was. A machine not visited yet starts as the drum machine's row for it
+  (`drum_machine_rows.h`). Switching loads the patch the way the Presets page does (`drum_synth::loadPatch`): the Mod
+  A/B routing, Deluge filters, FX, polyphony and patch cables stay as they are.
+- **Switching** stops the sound's voices, so a hit of the old machine can't carry on as the new one, and clears the
+  undo history, as preset browsing does.
+- **Saving:** a sound whose machine was changed saves its machines as one more `osc1` attribute,
+  `drumSynthMachines` (hex: patch size, current machine, visited bits, then model and values of each visited
+  machine). Other sounds save as before; older builds ignore the attribute. Damaged or cut-short data falls back to the
+  defaults.
+
+Code: `processing/drum_synth/machines.{h,cpp}` (host-tested in `tests/unit/drum_machines_tests.cpp`) and
+`machine_switch.{h,cpp}` (finding the sound, switching, display), called from `InstrumentClipMinder::selectEncoderAction`.
 
 ## Drum piano
 

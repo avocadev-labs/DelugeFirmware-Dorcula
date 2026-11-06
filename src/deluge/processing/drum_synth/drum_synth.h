@@ -35,6 +35,10 @@ class Sound;
 class ModelStackWithThreeMainThings;
 
 namespace deluge::drum_synth {
+struct MachineBank;
+}
+
+namespace deluge::drum_synth {
 
 using dsp::lxr::Model;
 using dsp::lxr::Modulation;
@@ -135,6 +139,10 @@ inline float pitchFactor(uint32_t phaseIncrement) {
 /// Patches live outside the Sound, allocated on first use
 gsl::owner<Patch*> newPatch(Model model);
 void deletePatch(gsl::owner<Patch*> patch);
+/// Machine banks (machines.h) too, allocated on the first machine change. newMachineBank returns nullptr if memory
+/// ran out.
+gsl::owner<MachineBank*> newMachineBank();
+void deleteMachineBank(gsl::owner<MachineBank*> bank);
 
 /// Voices come from fast memory, and released ones are kept for reuse. Returns nullptr if memory ran out.
 gsl::owner<Voice*> acquireVoice();

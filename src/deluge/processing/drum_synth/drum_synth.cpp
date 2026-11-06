@@ -21,6 +21,7 @@
 #include "modulation/automation/auto_param.h"
 #include "modulation/params/param_manager.h"
 #include "modulation/params/param_set.h"
+#include "processing/drum_synth/machines.h"
 #include "processing/sound/sound.h"
 #include "storage/storage_manager.h"
 #include <algorithm>
@@ -49,6 +50,21 @@ void deletePatch(gsl::owner<Patch*> patch) {
 	if (patch != nullptr) {
 		patch->~Patch();
 		delugeDealloc(patch);
+	}
+}
+
+gsl::owner<MachineBank*> newMachineBank() {
+	void* memory = GeneralMemoryAllocator::get().allocLowSpeed(sizeof(MachineBank));
+	if (memory == nullptr) {
+		return nullptr;
+	}
+	return new (memory) MachineBank();
+}
+
+void deleteMachineBank(gsl::owner<MachineBank*> bank) {
+	if (bank != nullptr) {
+		bank->~MachineBank();
+		delugeDealloc(bank);
 	}
 }
 

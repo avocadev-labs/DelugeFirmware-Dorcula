@@ -51,6 +51,7 @@
 #include "modulation/midi/midi_param_collection.h"
 #include "playback/mode/arrangement.h"
 #include "processing/drum_synth/drum_machine.h"
+#include "processing/drum_synth/machine_switch.h"
 #include "processing/engines/cv_engine.h"
 #include "processing/sound/sound_instrument.h"
 #include "util/lookuptables/lookuptables.h"
@@ -102,7 +103,9 @@ void InstrumentClipMinder::selectEncoderAction(int32_t offset) {
 			drawMIDIControlNumber(newCC, automationExists);
 		}
 	}
-	else {
+	// SHIFT + SELECT on a drum synth changes its machine; anything else browses presets as before
+	else if (!(Buttons::isShiftButtonPressed() && currentUIMode == UI_MODE_NONE
+	           && deluge::drum_synth::switchMachineOfClip(*getCurrentInstrumentClip(), modelStack, offset))) {
 		view.navigateThroughPresetsForInstrumentClip(offset, modelStack);
 	}
 }

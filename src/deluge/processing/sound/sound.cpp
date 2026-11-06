@@ -50,6 +50,7 @@
 #include "modulation/patch/patcher.h"
 #include "playback/playback_handler.h"
 #include "processing/drum_synth/drum_synth.h"
+#include "processing/drum_synth/machines.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/sound/sound_instrument.h"
 #include "storage/audio/audio_file_manager.h"
@@ -3477,6 +3478,15 @@ Error Sound::readSourceFromFile(Deserializer& reader, int32_t s, ParamManagerFor
 			}
 			reader.exitTag("drumSynthPatch");
 		}
+		else if (!strcmp(tagName, "drumSynthMachines")) {
+			deluge::drum_synth::MachineBank* bank = source->ensureDrumMachineBank();
+			if (bank != nullptr) {
+				uint8_t bytes[deluge::drum_synth::kMachineBankMaxBytes];
+				int len = reader.readTagOrAttributeValueHexBytes(bytes, sizeof bytes);
+				deluge::drum_synth::readMachineBank({bytes, static_cast<size_t>(std::max(len, 0))}, *bank);
+			}
+			reader.exitTag("drumSynthMachines");
+		}
 		/*
 		else if (!strcmp(tagName, "sampleSync")) {
 		    source->sampleSync = stringToBool(reader.readTagContents());
@@ -3828,6 +3838,12 @@ void Sound::writeSourceToFile(Serializer& writer, int32_t s, char const* tagName
 		else if (source->oscType == OscType::DRUM_SYNTH && synthMode != SynthMode::FM) {
 			if (source->drumSynthPatch != nullptr) {
 				deluge::drum_synth::writePatch(writer, *source->drumSynthPatch);
+			}
+			// Only sounds whose machine was changed have a bank: other sounds save as before
+			if (source->drumMachineBank != nullptr) {
+				uint8_t bytes[deluge::drum_synth::kMachineBankMaxBytes];
+				const int32_t len = deluge::drum_synth::writeMachineBank(*source->drumMachineBank, bytes);
+				writer.writeAttributeHexBytes("drumSynthMachines", bytes, len);
 			}
 			goto justCloseTag;
 		}
