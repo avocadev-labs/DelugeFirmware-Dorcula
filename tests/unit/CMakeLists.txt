@@ -107,6 +107,7 @@ add_executable(UnitTests
         fast_pythag_tests.cpp
         drum_synth_tests.cpp
         usb_song_report_tests.cpp
+        drum_synth_timing_tests.cpp
 )
 add_test(NAME UnitTests
         COMMAND UnitTests)

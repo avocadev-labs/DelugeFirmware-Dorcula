@@ -1683,7 +1683,7 @@ void Sound::noteOnPostArpeggiator(ModelStackWithSoundFlags* modelStack, int32_t 
 					it = voices_.erase(it);
 					continue; // `it` increment happened on the line above, immediately continue the loop
 				}
-				voice->unassignStuff(false);
+				voice->unassignStuff(false, true); // it plays the new note next
 				voiceToReuse = &voice;
 			}
 			it++;
