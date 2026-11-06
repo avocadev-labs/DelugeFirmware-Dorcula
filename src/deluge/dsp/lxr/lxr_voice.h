@@ -65,6 +65,10 @@ struct Patch {
 		DECIMATION,         // VOICE_DECIMATIONx, 127 = full rate
 		PWM_AMOUNT,         // CC2_PWM_x
 		VELOCITY_TO_VOLUME, // CC2_VOLUME_MOD_ON_OFFx
+		// Not LXR parameters and not read by the voice: the fields the Deluge's two modulation slots play (field + 1,
+		// 0 = off), kept here so they're saved and copied with the rest of the patch
+		MOD_A_TARGET,
+		MOD_B_TARGET,
 		kNumParams
 	};
 
@@ -79,6 +83,9 @@ struct Patch {
 	static uint8_t maxValue(Id id);
 	/// Whether the parameter does anything for the model
 	static bool isUsed(Model model, Id id);
+	/// Whether the voice takes a Modulation offset for the parameter. The rest (waveforms, coarse tunings, filter type,
+	/// transient, repeat count, switches) only change in steps, so they're never modulated.
+	static bool isContinuous(Id id);
 	/// Short name used when saving
 	static const char* name(Id id);
 
@@ -86,16 +93,13 @@ struct Patch {
 	static Patch init(Model model);
 };
 
-/// Continuous offsets that the Deluge's patched params add on top of a Patch, in units of the 0-127 scale. All 0
-/// means "the patch as stored".
+/// Continuous offsets that the Deluge's patched params add to a Patch, per field, in units of the 0-127 scale. All 0
+/// means "the patch as stored". Only Patch::isContinuous() fields are read; the result is clamped to 0-127.
 struct Modulation {
-	float fmAmount = 0;
-	float pitchAmount = 0;
-	float decay = 0;
-	float filterFreq = 0;
-	float transientVolume = 0;
-	float drive = 0;
+	std::array<float, Patch::kNumParams> offset{};
 
+	float operator[](Patch::Id id) const { return offset[id]; }
+	float& operator[](Patch::Id id) { return offset[id]; }
 	bool operator==(const Modulation&) const = default;
 };
 

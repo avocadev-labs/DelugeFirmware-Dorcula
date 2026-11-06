@@ -50,11 +50,6 @@ int32_t hybridFinal(int32_t preset) {
 	pre = std::clamp(pre, -(1 << 28), (1 << 28) - 1);
 	return pre << 2;
 }
-int32_t linearFinal(int32_t preset) {
-	const int32_t scaled = static_cast<int32_t>((static_cast<int64_t>(preset) * 1073741824) >> 32);
-	const int32_t positive = scaled + 536870912;
-	return static_cast<int32_t>(((static_cast<int64_t>(positive) * 5931642) >> 32) << 3);
-}
 
 } // namespace
 
@@ -168,8 +163,8 @@ TEST(DrumSynthTest, extremeSettingsStayFinite) {
 TEST(DrumSynthTest, macroValuesRoundTripThroughDelugeParams) {
 	for (int32_t v = 0; v <= 127; v++) {
 		const int32_t preset = ds::macroPresetValue(v);
-		DOUBLES_EQUAL(v, ds::macroValue01(ds::Macro::FM, hybridFinal(preset)) * 127, 0.6);    // hybrid
-		DOUBLES_EQUAL(v, ds::macroValue01(ds::Macro::SWEEP, linearFinal(preset)) * 127, 0.6); // linear
+		DOUBLES_EQUAL(v, ds::macroValue01(hybridFinal(preset)) * 127, 0.6);
+		CHECK_EQUAL(v, ds::macroValue127(preset));
 	}
 }
 
@@ -177,21 +172,21 @@ TEST(DrumSynthTest, macrosReplaceTheirPatchFields) {
 	const Patch stored = Patch::init(Model::DRUM);
 	int32_t finals[deluge::modulation::params::LOCAL_LAST]{};
 	finals[ds::macroParam(ds::Macro::FM)] = hybridFinal(ds::macroPresetValue(100));
-	finals[ds::macroParam(ds::Macro::SWEEP)] = linearFinal(ds::macroPresetValue(10));
+	finals[ds::macroParam(ds::Macro::SWEEP)] = hybridFinal(ds::macroPresetValue(10));
 	finals[ds::macroParam(ds::Macro::DECAY)] = hybridFinal(ds::macroPresetValue(64));
-	finals[ds::macroParam(ds::Macro::TONE)] = linearFinal(ds::macroPresetValue(127));
-	finals[ds::macroParam(ds::Macro::CLICK)] = linearFinal(ds::macroPresetValue(0));
-	finals[ds::macroParam(ds::Macro::DRIVE)] = linearFinal(ds::macroPresetValue(63));
+	finals[ds::macroParam(ds::Macro::TONE)] = hybridFinal(ds::macroPresetValue(127));
+	finals[ds::macroParam(ds::Macro::CLICK)] = hybridFinal(ds::macroPresetValue(0));
+	finals[ds::macroParam(ds::Macro::DRIVE)] = hybridFinal(ds::macroPresetValue(63));
 	Patch out;
 	Modulation mod;
 	ds::effectivePatch(stored, finals, out, mod);
 	LONGS_EQUAL(0, out[Patch::FM_AMOUNT]);
-	DOUBLES_EQUAL(100, mod.fmAmount, 0.6);
-	DOUBLES_EQUAL(10, mod.pitchAmount, 0.6);
-	DOUBLES_EQUAL(64, mod.decay, 0.6);
-	DOUBLES_EQUAL(127, mod.filterFreq, 0.6);
-	DOUBLES_EQUAL(0, mod.transientVolume, 0.6);
-	DOUBLES_EQUAL(63, mod.drive, 0.6);
+	DOUBLES_EQUAL(100, mod[Patch::FM_AMOUNT], 0.6);
+	DOUBLES_EQUAL(10, mod[Patch::PITCH_AMOUNT], 0.6);
+	DOUBLES_EQUAL(64, mod[Patch::DECAY], 0.6);
+	DOUBLES_EQUAL(127, mod[Patch::FILTER_FREQ], 0.6);
+	DOUBLES_EQUAL(0, mod[Patch::TRANS_VOLUME], 0.6);
+	DOUBLES_EQUAL(63, mod[Patch::DRIVE], 0.6);
 	LONGS_EQUAL(stored[Patch::OSC_COARSE], out[Patch::OSC_COARSE]); // non-macro fields untouched
 }
 
@@ -202,8 +197,9 @@ TEST(DrumSynthTest, snareFmMacroIsTheMix) {
 	Patch out;
 	Modulation mod;
 	ds::effectivePatch(stored, finals, out, mod);
-	LONGS_EQUAL(20, out[Patch::SNARE_MIX]);
-	DOUBLES_EQUAL(0, mod.fmAmount, 1e-6);
+	LONGS_EQUAL(0, out[Patch::SNARE_MIX]); // played from the macro, continuously
+	DOUBLES_EQUAL(20, mod[Patch::SNARE_MIX], 0.6);
+	DOUBLES_EQUAL(0, mod[Patch::FM_AMOUNT], 1e-6);
 }
 
 TEST(DrumSynthTest, olderShorterPatchesKeepInitValues) {
@@ -238,7 +234,7 @@ TEST(DrumSynthTest, openHatDecayMacroPlaysTheOpenDecay) {
 	Modulation mod;
 	ds::effectivePatch(stored, finals, out, mod);
 	LONGS_EQUAL(0, out[Patch::OPEN_DECAY]); // played from the macro, not added to it
-	DOUBLES_EQUAL(40, mod.decay, 0.6);
+	DOUBLES_EQUAL(40, mod[Patch::OPEN_DECAY], 0.6);
 }
 
 TEST(DrumSynthTest, longestAttackAndDecayStillEnd) {

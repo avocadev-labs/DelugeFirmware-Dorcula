@@ -97,6 +97,17 @@ enum Local : ParamType {
 	LOCAL_OSC_A_WAVE_INDEX,
 	LOCAL_OSC_B_WAVE_INDEX,
 	LOCAL_PAN,
+	// Drum synth (OscType::DRUM_SYNTH on OSC1, see processing/drum_synth): the six macros and two assignable
+	// modulation slots. Hybrid, so patch cables add to them. They take the last free bits of the 64-bit param masks
+	// (kMaxNumUnsignedIntegerstoRepAllParams).
+	LOCAL_DRUM_FM,
+	LOCAL_DRUM_SWEEP,
+	LOCAL_DRUM_DECAY,
+	LOCAL_DRUM_TONE,
+	LOCAL_DRUM_CLICK,
+	LOCAL_DRUM_DRIVE,
+	LOCAL_DRUM_MOD_A,
+	LOCAL_DRUM_MOD_B,
 
 	// Local exp params begin
 	FIRST_LOCAL_EXP,
@@ -251,6 +262,7 @@ constexpr ParamType PATCH_CABLE = 190;
 
 /// None is the last global param, 0 indexed so it's also the number of patched params
 constexpr ParamType kNumParams = GLOBAL_NONE;
+static_assert(kNumParams <= 32 * kMaxNumUnsignedIntegerstoRepAllParams, "Patched params don't fit the param masks");
 constexpr ParamType kMaxNumUnpatchedParams =
     std::max<ParamType>(util::to_underlying(UNPATCHED_GLOBAL_MAX_NUM), util::to_underlying(UNPATCHED_SOUND_MAX_NUM));
 
@@ -262,6 +274,8 @@ constexpr ParamType kUnpatchedAndPatchedMaximum = kMaxNumUnpatchedParams + UNPAT
 static_assert(kMaxNumUnpatchedParams < STATIC_START, "Error: Too many UNPATCHED parameters, (collision with STATIC)");
 
 bool isParamBipolar(Kind kind, int32_t paramID);
+/// The drum synth's modulation slots are offsets centred on 0
+bool isParamDrumModSlot(Kind kind, int32_t paramID);
 bool isParamPan(Kind kind, int32_t paramID);
 bool isParamPitch(Kind kind, int32_t paramID);
 bool isParamPitchBend(Kind kind, int32_t paramID);

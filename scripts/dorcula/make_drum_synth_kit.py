@@ -356,14 +356,14 @@ DRUM_MACHINE = [
     ("CYMBAL", "Sheet Metal"),
 ]
 
-# The macros (processing/drum_synth/drum_synth.h kMacroSlots, macroField) and the files' names for their params
+# The macros (processing/drum_synth/drum_synth.h kMacroParams, macroField) and the files' names for their params
 MACROS = [
-    ("fm", "oscAPulseWidth"),
-    ("pitchAmount", "carrier1Feedback"),
-    ("decay", "oscAWavetablePosition"),
-    ("filterFreq", "modulator1Feedback"),
-    ("transVolume", "modulator2Feedback"),
-    ("drive", "carrier2Feedback"),
+    ("fm", "drumFm"),
+    ("pitchAmount", "drumSweep"),
+    ("decay", "drumDecay"),
+    ("filterFreq", "drumTone"),
+    ("transVolume", "drumClick"),
+    ("drive", "drumDrive"),
 ]
 
 
@@ -446,17 +446,17 @@ def sound_xml(name, model, v):
 				<modKnobs>
 					<modKnob controlsParam="pan" />
 					<modKnob controlsParam="volumePostFX" />
-					<modKnob controlsParam="lpfResonance" />
-					<modKnob controlsParam="lpfFrequency" />
-					<modKnob controlsParam="oscAWavetablePosition" />
-					<modKnob controlsParam="carrier1Feedback" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
 					<modKnob controlsParam="delayFeedback" />
 					<modKnob controlsParam="delayRate" />
 					<modKnob controlsParam="reverbAmount" />
 					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
-					<modKnob controlsParam="oscAPhaseWidth" />
-					<modKnob controlsParam="modulator1Feedback" />
-					<modKnob controlsParam="modulator2Feedback" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
 					<modKnob controlsParam="stutterRate" />
 					<modKnob controlsParam="bitcrushAmount" />
 					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />

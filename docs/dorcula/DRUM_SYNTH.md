@@ -22,6 +22,7 @@ is set to Drum synth.
 | **Oscillators** | Osc wave, Coarse, Fine, Mod wave, Mod coarse, Mod 2 wave, Mod 2 coarse, Mod 2 level, FM or mix, Noise pitch, PWM |
 | **Envelopes** | Sweep time, Sweep curve, Attack, Decay curve, Repeat, Open decay, Hat (closed/open) |
 | **Click and filter** | Transient, Click pitch, Filter type, Resonance, Filter drive, Decimation, Velocity to level |
+| **Modulation** | Mod A target, Mod A amount, Mod B target, Mod B amount (see [Modulation](#modulation)) |
 
 Only the items a model uses are shown. Values are 0-127 like on the LXR (the macros are 0-50 like other Deluge
 params, covering the same range). The drum synth is OSC1-only; a file that puts it on OSC2 loads a sine there.
@@ -32,20 +33,18 @@ params, covering the same range). The drum synth is OSC1-only; a file that puts 
 
 ### The six macros
 
-They're patched params, so each can be learned to a gold knob, recorded as automation (per-step parameter locks
-included), and be the destination of patch cables from velocity, LFOs, envelopes, random, MPE and so on.
+They're patched params of their own, so each can be learned to a gold knob, recorded as automation (per-step
+parameter locks included), and be the destination of patch cables from velocity, LFOs, envelopes, random, MPE and so
+on. Cables add to them: an LFO swings a macro around wherever it's set, even at 0.
 
-| Macro | Plays | Borrowed param (what patch-cable and automation lists call it) |
+| Macro | Plays | Param (patch-cable and automation lists) |
 |---|---|---|
-| FM / mix | FM depth (drum, cymbal, hi-hat); noise/tone mix (snare) | OSC1 pulse width |
-| Pitch sweep | pitch envelope depth | OSC1 feedback |
-| Drum decay | amp envelope decay (both hat decays) | OSC1 wave index |
-| Tone | the LXR filter's cutoff | Mod1 feedback |
-| Click | transient level | Mod2 feedback |
-| Drive | the LXR voice distortion | Osc2 feedback |
-
-A drum-synth OSC1 has no pulse width or wave index, and the feedback params only do anything in FM synth mode, so
-nothing else uses them. The catch is the borrowed names in the patch-cable and automation lists.
+| FM / mix | FM depth (drum, cymbal, hi-hat); noise/tone mix (snare) | Drum FM / mix |
+| Pitch sweep | pitch envelope depth | Drum pitch sweep |
+| Drum decay | amp envelope decay (both hat decays) | Drum decay |
+| Tone | the LXR filter's cutoff | Drum tone |
+| Click | transient level | Drum click |
+| Drive | the LXR voice distortion | Drum drive |
 
 ### Gold knobs
 
@@ -54,18 +53,17 @@ Selecting Drum synth moves knob pairs that are still at their defaults (switchin
 | Knob mode button | Becomes |
 |---|---|
 | Attack / Release (ENV1 is only a gate now) | **Sweep** / **Decay** |
-| LFO rate / depth | **Tone** / **FM** |
+| Cutoff / Resonance | **Tone** / **FM** (as FM synth mode takes this pair for its modulators) |
 | Portamento (custom) | **Click** |
 
-Cutoff/resonance (Deluge filter), level/pan, delay, reverb, stutter and bitcrush keep their usual jobs. Drive is on
-the Play page and the Drum page, or learn it to any knob.
+LFO rate / depth, level/pan, delay, reverb, stutter and bitcrush keep their usual jobs. The Deluge filter's cutoff
+and resonance are in the filter menus, or learn them to any knob. Drive is on the Play page and the Drum page.
 
 ### Switching back
 
 Changing OSC1 from Drum synth to anything else (in the type menu, or by loading a sample or recording into it)
-gives back what it borrowed: the six macro params go back to their defaults (pulse width and wave index centred, FM
-feedback off), their automation and patch cables are removed, and the moved knobs return. ENV1 stays as it is. The
-drum-synth patch itself is kept, so switching back to Drum synth picks it up again.
+gives the moved knobs back. ENV1 stays as it is. The drum-synth patch and the drum params (with their cables and
+automation) are kept but do nothing, so switching back to Drum synth picks everything up again.
 
 ### LXR behaviours on the Deluge
 
@@ -83,6 +81,29 @@ drum-synth patch itself is kept, so switching back to Drum synth picks it up aga
 - Unison works: each unison voice is a separate drum-synth voice, detuned and spread.
 - **Velocity to level** is the LXR's own switch. Deluge's velocity-to-volume patch cable still applies on top, so
   normally leave the LXR switch off.
+
+## Modulation
+
+Each row modulates on its own: a kit row is its own Sound, with its own LFO1 and LFO3, per-hit LFO2, LFO4 and
+envelopes, and its own patch cables. Editing KICK's modulation never touches SNARE. The drum synth uses the
+Deluge's LFOs and patch cables rather than the LXR's per-voice LFO and mod matrix (see
+[LXR_MODULATION.md](LXR_MODULATION.md) for why, and the full diagnosis).
+
+- **LFO shape, rate, sync:** the row's LFO1-4 menus, as for any sound. The LFO knob-mode button gives LFO1 rate and
+  depth (LFO1 to pitch).
+- **Destination and amount:** a patch cable. Open a macro or a modulation-slot amount in the Drum synth menu, press
+  select (or a mod-source shortcut), pick the source (LFO, envelope, velocity, random...) and set the amount.
+- **Pitch and tuning:** the Deluge's own Pitch and Osc1 pitch params.
+- **Everything else:** two **modulation slots** per row, on the **Modulation** page. Set *Mod A target* to a
+  setting (Mod 2 level, Resonance, Noise pitch, Decimation, Click pitch, Sweep time, Fine, Filter drive, PWM,
+  Attack, Decay curve, Sweep curve, Open decay; only the ones the model uses are listed), then patch a source to
+  *Mod A amount*. The amount itself is an offset, -25 to 25 (0 = none), and is automatable like any param; a
+  cable at 50 swings the target over its whole range.
+- **Per-step automation:** the macros and slot amounts are in the automation view's list on drum-synth rows, and
+  respond to holding a step and turning a gold knob, as any param does.
+
+Only settings that change continuously can be modulated. Waveforms, coarse tunings, filter type, transient type,
+repeat count and the switches are never targets: switching them mid-hit would click.
 
 ## Example kit
 
@@ -116,7 +137,8 @@ row plays and ends, and that its values are in range.
 |---|---|
 | DSP, ported from the LXR (oscillators, FM, envelopes, transients, filter, shaper, decimator, the four voice topologies) | `src/deluge/dsp/lxr/` |
 | Lookup tables, extracted from the LXR sources by script | `dsp/lxr/lxr_tables.cpp`, `scripts/dorcula/gen_lxr_tables.py` |
-| Glue: macros, voice pool, patch storage and files, gold knobs | `src/deluge/processing/drum_synth/` |
+| Glue: macros, modulation slots, voice pool, patch storage and files, gold knobs | `src/deluge/processing/drum_synth/` |
+| Drum-synth params (macros, slots) | `params::LOCAL_DRUM_*` in `modulation/params/param.h`, hybrid |
 | Oscillator type, render path, voice lifecycle | `OscType::DRUM_SYNTH`; `Voice::renderBasicSource`, `VoiceUnisonPartSource`, `Source` |
 | Saving | `Sound` reads/writes `drumSynthModel` and `drumSynthPatch` on the `osc1` tag |
 | Menus | `src/deluge/gui/menu_item/drum_synth/`, `menus.cpp`, `osc/type.h` |
@@ -145,7 +167,8 @@ Details worth knowing:
 
 ### Not ported (Deluge equivalents used instead)
 
-Per-voice LFOs and the LXR's mod matrix (Deluge LFOs, envelopes and patch cables do this); the LXR mixer, pan and
+Per-voice LFOs and the LXR's mod matrix (Deluge LFOs, envelopes and patch cables do this, through the macros and
+modulation slots); the LXR mixer, pan and
 volume; the master FX (tube/fold/RAT distortion, ring mod, reverb, delay, compressor); user-sample oscillators
 (disabled in the LXR source too). Ring-mod synth mode doesn't offer the drum synth (like DX7 and samples).
 
@@ -155,6 +178,7 @@ volume; the master FX (tube/fold/RAT distortion, ring mod, reverb, delay, compre
 |---|---|
 | **Golden test** (`tests/lxr_golden`): the unmodified LXR C code, driven through its own MIDI CC handler, against the port, both on an emulated Cortex-A9 | 39 cases (every model, waveform, filter mode, transient, FM/mix, repeat, slopes, velocity, drive, decimation): **bit-identical** with strict math; with the Deluge's release flags (-ffast-math, no FMA), max 9 LSB difference (-71 dBFS), 60-111 dB SNR |
 | **Unit tests** (`tests/unit/drum_synth_tests.cpp`, host) | 16 new tests (all models play and end, render size doesn't change output, pitch tracking, ARM conversion semantics, table selection, repeat, extreme settings stay finite, macro mapping against the Deluge param formulas, macro substitution, file compatibility, model names). Whole suite: 297/297 pass |
+| **Modulation tests** (`tests/unit/drum_synth_modulation_tests.cpp`, host) | 15 tests: cables on macros add (an LFO on a macro at 0 works), slot targets and depth, discrete fields never modulated, continuity, per-row independence, simultaneous voices, no stuck values, slot targets saved and loaded. Whole suite: 315/315 pass. Unmodulated output bit-identical to the build before modulation (400 random patches), so the golden result stands |
 | **Firmware build** | `./dbt build release` clean |
 | **Independent code review** of the integration (voice lifecycle, render path, files, menus, patching) | No crash or memory-safety defects found. Fixed after review: borrowed params left set when OSC1 stopped being a drum synth; attack/decay 127 never ending; pool memory leaked if allocation failed; drum synth on OSC2 from a file; open-hat decay macro |
 | **On hardware** | **not done yet**: nothing has been flashed |
@@ -183,7 +207,7 @@ re-application of unchanged settings, and exact shortcuts for a settled drive sm
 Going further means changing the arithmetic (NEON, fixed point), which would no longer be bit-exact to the LXR.
 
 Memory, against the same build without the drum synth: internal RAM +33 KB (code and menus), SDRAM +97 KB (the
-oscillator and transient tables), firmware image +129 KB. Per voice: 544 bytes in fast RAM, allocated when first needed;
+oscillator and transient tables), firmware image +129 KB. Per voice: 656 bytes in fast RAM (544 before the modulation slots), allocated when first needed;
 up to 16 released voices are kept for reuse. Per drum-synth oscillator: 33 bytes.
 
 ## Licensing
@@ -204,5 +228,6 @@ up to 16 released voices are kept for reuse. Per drum-synth oscillator: 33 bytes
 
 Not flashed. When you decide to try it, back up the SD card, copy `deluge.bin` to it as you would any community
 firmware build, and keep the current firmware on hand to roll back. First things to check: the type menu, a
-drum-synth row playing and saving/reloading, the example kit loading, MOD7 + KIT making a drum machine (eight rows,
+drum-synth row playing and saving/reloading, the example kit loading, LFOs and slots on a row (the plan in
+[LXR_MODULATION.md](LXR_MODULATION.md#8-hardware-test-plan)), MOD7 + KIT making a drum machine (eight rows,
 named, playing, saving as `DRUMnnn`), and Voice usage with a busy kit.
