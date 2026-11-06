@@ -69,8 +69,8 @@ Each file is one tag with the two attributes the oscillator saves everywhere els
 - **Nothing is overwritten.** Factory presets are compiled into the firmware, so no save can touch them. Saving a
   user preset takes the lowest free number (KICK001 to KICK999) and creates the file with overwriting disallowed,
   so an existing user preset is never replaced either. Replacing or deleting one is done on a computer, on purpose.
-- **Renaming** a file on a computer renames the preset: the browser lists every `.XML` in the folder, sorted, the
-  first 64, with names cut to 24 characters.
+- **Renaming** a file on a computer renames the preset: the browser lists the `.XML` files in the folder, sorted,
+  the first 64. Names longer than 24 characters are left out.
 - A missing value (a file from an older version) takes the model's init value, as in kits.
 
 ## Validation

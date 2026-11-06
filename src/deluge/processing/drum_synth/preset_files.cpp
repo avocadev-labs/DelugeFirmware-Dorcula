@@ -60,7 +60,8 @@ Error filePath(Category category, const char* name, String& path) {
 	return error;
 }
 
-/// The name a directory entry lists as a preset (no extension), or false for folders, hidden files and other files
+/// The name a directory entry lists as a preset (no extension), or false for folders, hidden files, other files and
+/// names too long to keep (the browser loads a preset by its name, so a shortened one wouldn't open)
 bool presetNameOf(const FatFS::FileInfo& info, PresetName& name) {
 	const char* file = info.fname;
 	const size_t length = strlen(file);
@@ -69,7 +70,10 @@ bool presetNameOf(const FatFS::FileInfo& info, PresetName& name) {
 	    || length <= extensionLength || strcasecmp(file + length - extensionLength, kExtension) != 0) {
 		return false;
 	}
-	const size_t nameLength = std::min(length - extensionLength, static_cast<size_t>(kMaxUserPresetNameLength));
+	const size_t nameLength = length - extensionLength;
+	if (nameLength > static_cast<size_t>(kMaxUserPresetNameLength)) {
+		return false;
+	}
 	memcpy(name.data(), file, nameLength);
 	name[nameLength] = 0;
 	return true;
@@ -82,6 +86,10 @@ Error readUserPresetList(Category category, UserPresetList& list) {
 	list.category = category;
 	String path;
 	Error error = folderPath(category, path);
+	if (error != Error::NONE) {
+		return error;
+	}
+	error = StorageManager::initSD(); // as the file browsers do: the card may have been swapped
 	if (error != Error::NONE) {
 		return error;
 	}
@@ -100,8 +108,8 @@ Error readUserPresetList(Category category, UserPresetList& list) {
 			return Error::NONE; // end of the folder
 		}
 		PresetName name;
-		if (presetNameOf(*info, name) && !list.add(name.data())) {
-			return Error::NONE; // the browser shows the first kMaxUserPresets
+		if (presetNameOf(*info, name)) {
+			list.add(name.data()); // keeps the first kMaxUserPresets in sorted order, whatever order the card lists
 		}
 	}
 }
@@ -177,7 +185,7 @@ Error saveUserPreset(Category category, const Patch& patch, PresetName& savedNam
 		}
 		return error;
 	}
-	return Error::NO_FURTHER_FILES_THIS_DIRECTION;
+	return Error::FILE_ALREADY_EXISTS; // all 999 numbers taken
 }
 
 } // namespace deluge::drum_synth

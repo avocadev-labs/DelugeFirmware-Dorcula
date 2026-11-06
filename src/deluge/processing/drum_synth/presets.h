@@ -90,7 +90,8 @@ struct UserPresetList {
 	std::array<PresetName, kMaxUserPresets> names{};
 
 	void clear() { count = 0; }
-	/// Adds a name, keeping the list sorted (case-insensitive, as the Deluge's browsers sort). False if full.
+	/// Adds a name, keeping the list sorted (case-insensitive, as the Deluge's browsers sort). When full, a name
+	/// that sorts earlier replaces the last one; false if the name wasn't kept.
 	bool add(const char* name);
 };
 

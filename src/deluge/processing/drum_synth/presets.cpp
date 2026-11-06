@@ -142,12 +142,15 @@ PresetName userPresetName(Category category, int32_t number) {
 }
 
 bool UserPresetList::add(const char* name) {
-	if (count >= kMaxUserPresets) {
-		return false;
-	}
 	int32_t at = 0;
 	while (at < count && compareIgnoringCase(names[at].data(), name) < 0) {
 		at++;
+	}
+	if (at >= kMaxUserPresets) {
+		return false; // full, and it sorts after everything kept
+	}
+	if (count >= kMaxUserPresets) {
+		count--; // drop the last to make room
 	}
 	for (int32_t i = count; i > at; i--) {
 		names[i] = names[i - 1];
