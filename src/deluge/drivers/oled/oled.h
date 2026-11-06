@@ -20,6 +20,8 @@
 #include "stdint.h"
 
 #define OLED_FRAME_QUEUE_SIZE 32
+// One full frame, one bit per pixel in 8-pixel-high pages
+#define OLED_FRAME_BYTES ((OLED_MAIN_HEIGHT_PIXELS >> 3) * OLED_MAIN_WIDTH_PIXELS)
 
 // The SPI transfer queue now only ever carries OLED frames: each slot is a pointer to the frame
 // image to DMA out, or NULL for a consumed/empty slot. (CV words bypass this queue entirely via the
@@ -34,3 +36,5 @@ extern volatile uint8_t oledFrameQueueReadPos;
 extern uint8_t oledFrameQueueWritePos;
 
 extern const uint8_t* oledFrameQueue[OLED_FRAME_QUEUE_SIZE];
+// The frame the DMA is reading now, or NULL: enqueueOLEDFrame() must not write it
+extern const uint8_t* volatile oledFrameInFlight;
