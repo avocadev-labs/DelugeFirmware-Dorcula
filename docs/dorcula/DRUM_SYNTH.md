@@ -70,7 +70,12 @@ drum-synth patch itself is kept, so switching back to Drum synth picks it up aga
 ### LXR behaviours on the Deluge
 
 - **Retrigger:** set the row's polyphony to **Mono** and a new hit restarts the voice, as on the LXR (the example
-  kit does this).
+  kit does this). The Deluge voice keeps its drum-synth voice across the restart (`unassignStuff(..., restarting)`),
+  and a hit that is still sounding fades out under the new hit's first 64-sample block instead of being cut to zero
+  in one sample. That cut, up to 27000 of 32767 on top of the new attack, was the flam-like double attack on
+  adjacent steps (tests in `tests/unit/drum_synth_timing_tests.cpp`). A restarted voice is never delayed; a new one
+  is silent for its first render window (at most 128 samples), as for every Deluge sound (`Voice::render`,
+  `justCreated`).
 - **Open/closed hat choke:** put both hat rows in **Choke** polyphony. Choke rows cut each other, like the LXR's
   shared hat voice.
 - **One-shot:** each hit plays to the end of its amp envelope. A shorter ENV1 release cuts it at note-off instead
