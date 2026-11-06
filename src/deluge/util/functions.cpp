@@ -1275,7 +1275,8 @@ AudioInputChannel stringToInputChannel(char const* string) {
 	else if (!strcmp(string, "usb4")) {
 		return AudioInputChannel::USB_4;
 	}
-	else if (!strcmp(string, "usb12")) {
+	// "usb" is upstream's stereo USB input (#5055), which this build carries on return channels 1-2
+	else if (!strcmp(string, "usb12") || !strcmp(string, "usb")) {
 		return AudioInputChannel::USB_1_2;
 	}
 	else if (!strcmp(string, "usb34")) {
