@@ -29,7 +29,6 @@
 #include "processing/sound/sound_drum.h"
 #include "processing/sound/sound_instrument.h"
 #include <array>
-#include <cstdio>
 
 namespace deluge::drum_synth {
 
@@ -76,15 +75,9 @@ Patch livePatch(const Patch& stored, ModelStackWithThreeMainThings* modelStack) 
 	return patchForSaving(stored, macros);
 }
 
-void showMachine(Category machine) {
-	if (display->haveOLED()) {
-		char text[32];
-		snprintf(text, sizeof text, "%s %s", machineCode(machine), categoryName(machine));
-		display->displayPopup(text);
-	}
-	else {
-		display->displayPopup(machineCode(machine));
-	}
+void showMachine(int32_t machine) {
+	const MachineDef& def = machineDef(machine);
+	display->displayPopup(display->haveOLED() ? def.name : def.shortName);
 }
 
 } // namespace
@@ -105,7 +98,8 @@ bool switchMachineOfClip(InstrumentClip& clip, ModelStackWithTimelineCounter* mo
 		return true; // still the drum synth's shortcut: don't fall back to browsing presets
 	}
 	if (firstChange) {
-		bank->current = guessCategory(live);
+		// The sound as it is becomes the patch of the machine it's closest to, so nothing is lost
+		bank->current = machineForPatch(live);
 	}
 	const Patch next = switchMachine(*bank, live, offset);
 

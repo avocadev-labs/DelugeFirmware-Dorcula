@@ -16,49 +16,59 @@
  */
 #pragma once
 
-/// Drum machines: SHIFT + SELECT on a drum-synth sound steps through eight machines, one per preset category (BD,
-/// SD, CP, CH, OH, LT, RS, CY). Each machine remembers its own patch, so switching away and back gives the sound back
-/// as it was left. A machine not visited yet starts as the drum machine's row for it (drum_machine_rows.h).
+/// Drum machines: SHIFT + SELECT on a drum-synth sound steps through the machines of machine_table.h (BD CLASSIC,
+/// BD PUNCH, ... CY DIGITAL), each a factory preset whose synthesis differs from the rest of its family. Each machine
+/// remembers its own patch, so switching away and back gives the sound back as it was left; a machine not visited
+/// yet starts as its factory preset.
 ///
 /// No dependencies on the rest of the firmware, so the unit tests can use it.
 
+#include "processing/drum_synth/machine_table.h"
 #include "processing/drum_synth/presets.h"
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <span>
 
 namespace deluge::drum_synth {
 
+constexpr int32_t kNumMachines = static_cast<int32_t>(std::size(kMachineTable));
+static_assert(kNumMachines <= 64, "MachineBank::visited has one bit per machine");
+
 struct MachineBank {
-	Category current = Category::KICK;
-	uint8_t visited = 0; // one bit per machine whose patch is kept in `patches`
-	std::array<Patch, kNumCategories> patches{};
+	int32_t current = 0;  // position in kMachineTable
+	uint64_t visited = 0; // one bit per machine whose patch is kept in `patches`
+	std::array<Patch, kNumMachines> patches{};
 };
 
-/// Two-letter machine name, as on drum machines: BD, SD, CP, CH, OH, LT, RS, CY
-const char* machineCode(Category machine);
+/// The machine at a position in browse order (clamped to the table)
+const MachineDef& machineDef(int32_t machine);
 
-/// The patch a machine starts with: the drum machine's row for its category
-Patch defaultMachinePatch(Category machine);
+/// The patch a machine starts with: its factory preset
+Patch defaultMachinePatch(int32_t machine);
 
-/// Moves `offset` machines on (negative goes back; both wrap around), keeping `livePatch` as the patch of the machine
-/// being left.
+/// The machine a sound counts as before its first machine change: the machine whose preset it is, otherwise the first
+/// machine of the category its patch most likely belongs to
+int32_t machineForPatch(const Patch& patch);
+
+/// Moves `offset` machines on in browse order (negative goes back; both wrap around), keeping `livePatch` as the patch
+/// of the machine being left.
 /// @param bank the sound's machines
 /// @param livePatch the sound's patch as it plays now, with the macros folded in (patchForSaving)
 /// @param offset how many machines to move
 /// @return the patch the new current machine plays
 Patch switchMachine(MachineBank& bank, const Patch& livePatch, int32_t offset);
 
-/// Bytes a bank takes when saved: the patch size, the current machine, the visited bits, then model and values of
-/// each visited machine
-constexpr int32_t kMachineBankMaxBytes = 3 + kNumCategories * (1 + Patch::kNumParams);
+/// Bytes a bank takes when saved: the patch size, the current machine's id, the number of machines saved, then id,
+/// model and values of each visited machine. Ids, not positions, so the table can grow without breaking files.
+constexpr int32_t kMachineBankMaxBytes = 3 + kNumMachines * (2 + Patch::kNumParams);
 
 /// Writes the bank for saving.
 /// @return the number of bytes written
 int32_t writeMachineBank(const MachineBank& bank, std::span<uint8_t, kMachineBankMaxBytes> out);
 
 /// Reads a saved bank. Files from a build with fewer patch values keep the model's init values for the rest; a
-/// machine whose bytes are cut short or invalid is treated as not visited.
+/// machine whose bytes are cut short, invalid, or unknown to this build is treated as not visited.
 void readMachineBank(std::span<const uint8_t> bytes, MachineBank& bank);
 
 } // namespace deluge::drum_synth

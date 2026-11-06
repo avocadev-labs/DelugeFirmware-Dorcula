@@ -141,22 +141,40 @@ row plays and ends, and that its values are in range.
 
 ## Machines (SHIFT + SELECT)
 
-In clip or keyboard view, **hold SHIFT and turn SELECT** on a drum-synth sound to step through eight machines, one
-per preset category: BD (kick), SD (snare), CP (clap), CH (closed hat), OH (open hat), LT (tom), RS (rim / perc),
-CY (cymbal). Clockwise goes to the next, counter-clockwise to the previous, wrapping round. The display shows the
-machine (OLED: `BD Kick`, 7-segment: `BD`).
+In clip or keyboard view, **hold SHIFT and turn SELECT** on a drum-synth sound to step through 45 machines in eight
+families: BD (kick), SD (snare), CP (clap), CH (closed hat), OH (open hat), LT (tom), RS (rim / perc), CY (cymbal).
+Clockwise goes to the next, counter-clockwise to the previous, wrapping round. The display shows the machine (OLED:
+`BD CLASSIC`, 7-segment: `BDCL`).
+
+| Family | Machines |
+|---|---|
+| BD | CLASSIC, PUNCH, HARD, FM, SUB, METAL, NOISE, CRUSH |
+| SD | ANALOG, PCM, NOISE, METAL, INDUST, GLITCH |
+| CP | ANALOG, SNAP, MULTI, DIGITAL, METAL |
+| CH / OH | ANALOG, METAL, FM, NOISE, DIGITAL |
+| LT | ANALOG, PERC, METAL, NOISE, DIGITAL |
+| RS | ANALOG, WOOD, CLICK, METAL, BELL |
+| CY | METAL, ANALOG, FM, NOISE, CHINA, DIGITAL |
+
+A machine is a factory preset chosen because its synthesis differs from the rest of its family, not just its
+settings: model, the waveforms the model uses, FM or mix, transient kind (snap, offset or PCM), filter type, repeat
+count or decimation. `tests/unit/drum_machines_tests.cpp` fails if two machines of a family share all of these.
+Machines that would need DSP the engine doesn't have (acoustic models, resonators, an FM snare) aren't in the list.
+The list is `MACHINES` in `scripts/dorcula/drum_presets.py`, generated into `machine_table.h` by
+`make_drum_synth_kit.py`; ids are saved in files, so only ever append.
 
 - **Which sound:** a synth track whose OSC1 is the drum synth, or a kit's **selected row** when the kit isn't in
   affect-entire. Other rows and tracks are untouched. Anywhere else, SHIFT + SELECT browses presets as it always did.
 - **Each machine keeps its own patch:** leaving a machine stores its patch with the macros' current settings, so going
-  back gives it back as it was. A machine not visited yet starts as the drum machine's row for it
-  (`drum_machine_rows.h`). Switching loads the patch the way the Presets page does (`drum_synth::loadPatch`): the Mod
+  back gives it back as it was. A machine not visited yet starts as its factory preset. On the first change, the
+  sound as it was is kept as the patch of the machine whose preset it is, or otherwise the first machine of the
+  category it most likely belongs to. Switching loads the patch the way the Presets page does (`drum_synth::loadPatch`): the Mod
   A/B routing, Deluge filters, FX, polyphony and patch cables stay as they are.
 - **Switching** stops the sound's voices, so a hit of the old machine can't carry on as the new one, and clears the
   undo history, as preset browsing does.
 - **Saving:** a sound whose machine was changed saves its machines as one more `osc1` attribute,
-  `drumSynthMachines` (hex: patch size, current machine, visited bits, then model and values of each visited
-  machine). Other sounds save as before; older builds ignore the attribute. Damaged or cut-short data falls back to the
+  `drumSynthMachines` (hex: patch size, current machine id, count, then id, model and values of each visited machine;
+  about 1.5 KB of memory per such sound). Other sounds save as before; older builds ignore the attribute. Damaged or cut-short data falls back to the
   defaults.
 
 Code: `processing/drum_synth/machines.{h,cpp}` (host-tested in `tests/unit/drum_machines_tests.cpp`) and
