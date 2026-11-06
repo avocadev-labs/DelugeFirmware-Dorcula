@@ -47,6 +47,7 @@
 #include "gui/ui/keyboard/layout/chord_keyboard.h"
 #include "gui/ui/keyboard/layout/chord_library.h"
 #include "gui/ui/keyboard/layout/column_control_state.h"
+#include "gui/ui/keyboard/layout/drum_piano.h"
 #include "gui/ui/keyboard/layout/in_key.h"
 #include "gui/ui/keyboard/layout/isomorphic.h"
 #include "gui/ui/keyboard/layout/norns.h"
@@ -64,6 +65,7 @@ PLACE_SDRAM_DATA layout::KeyboardLayoutPiano keyboard_layout_piano{};
 PLACE_SDRAM_DATA layout::KeyboardLayoutChord keyboard_layout_chord{};
 PLACE_SDRAM_DATA layout::KeyboardLayoutChordLibrary keyboard_layout_chord_library{};
 PLACE_SDRAM_DATA layout::KeyboardLayoutNorns keyboard_layout_norns{};
+PLACE_SDRAM_DATA layout::KeyboardLayoutDrumPiano keyboard_layout_drum_piano{};
 PLACE_SDRAM_DATA std::array<KeyboardLayout*, KeyboardLayoutType::KeyboardLayoutTypeMaxElement> layout_list = {nullptr};
 
 KeyboardScreen::KeyboardScreen() {
@@ -74,6 +76,7 @@ KeyboardScreen::KeyboardScreen() {
 	layout_list[KeyboardLayoutType::KeyboardLayoutTypeChordLibrary] = &keyboard_layout_chord_library;
 	layout_list[KeyboardLayoutType::KeyboardLayoutTypeDrums] = &keyboard_layout_velocity_drums;
 	layout_list[KeyboardLayoutType::KeyboardLayoutTypeNorns] = &keyboard_layout_norns;
+	layout_list[KeyboardLayoutType::KeyboardLayoutTypeDrumPiano] = &keyboard_layout_drum_piano;
 
 	memset(&pressedPads, 0, sizeof(pressedPads));
 	currentNotesState = {0};
@@ -290,8 +293,11 @@ void KeyboardScreen::updateActiveNotes() {
 			}
 		}
 
+		KeyboardLayout& layout = *layout_list[getCurrentInstrumentClip()->keyboardState.currentLayout];
+		int32_t yNote = (activeInstrument->type == OutputType::KIT) ? layout.kitRowForNote(newNote) : newNote;
+
 		// Ensure the note the user is trying to sound isn't already sounding
-		NoteRow* noteRow = ((InstrumentClip*)activeInstrument->getActiveClip())->getNoteRowForYNote(newNote);
+		NoteRow* noteRow = ((InstrumentClip*)activeInstrument->getActiveClip())->getNoteRowForYNote(yNote);
 		if (noteRow) {
 			if (noteRow->sequenced) {
 				continue;
@@ -300,7 +306,9 @@ void KeyboardScreen::updateActiveNotes() {
 
 		// Actually sounding the note
 		if (activeInstrument->type == OutputType::KIT) {
-			unscrolledPadAudition(currentNotesState.notes[idx].velocity, newNote, false);
+			if (!layout.soundKitNote(newNote, currentNotesState.notes[idx].velocity)) {
+				unscrolledPadAudition(currentNotesState.notes[idx].velocity, yNote, false);
+			}
 		}
 		else {
 			((MelodicInstrument*)activeInstrument)
@@ -386,7 +394,10 @@ void KeyboardScreen::updateActiveNotes() {
 
 void KeyboardScreen::noteOff(ModelStack& modelStack, Instrument& activeInstrument, bool clipIsActiveOnInstrument,
                              int32_t note) {
-	NoteRow* noteRow = (static_cast<InstrumentClip*>(activeInstrument.getActiveClip()))->getNoteRowForYNote(note);
+	KeyboardLayout& layout = *layout_list[getCurrentInstrumentClip()->keyboardState.currentLayout];
+	int32_t yNote = (activeInstrument.type == OutputType::KIT) ? layout.kitRowForNote(note) : note;
+
+	NoteRow* noteRow = (static_cast<InstrumentClip*>(activeInstrument.getActiveClip()))->getNoteRowForYNote(yNote);
 	if (noteRow) {
 		if (noteRow->sequenced) {
 			return; // Note was activated by sequence
@@ -394,7 +405,9 @@ void KeyboardScreen::noteOff(ModelStack& modelStack, Instrument& activeInstrumen
 	}
 
 	if (activeInstrument.type == OutputType::KIT) {
-		unscrolledPadAudition(0, note, false);
+		if (!layout.soundKitNote(note, 0)) {
+			unscrolledPadAudition(0, yNote, false);
+		}
 	}
 	else {
 		(static_cast<MelodicInstrument*>(&activeInstrument))->endAuditioningForNote(&modelStack, note);

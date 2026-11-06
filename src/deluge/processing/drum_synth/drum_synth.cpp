@@ -17,6 +17,8 @@
 #include "processing/drum_synth/drum_synth.h"
 #include "memory/general_memory_allocator.h"
 #include "memory/memory_allocator_interface.h"
+#include "model/model_stack.h"
+#include "modulation/automation/auto_param.h"
 #include "modulation/params/param_manager.h"
 #include "modulation/params/param_set.h"
 #include "processing/sound/sound.h"
@@ -48,6 +50,35 @@ void deletePatch(gsl::owner<Patch*> patch) {
 		patch->~Patch();
 		delugeDealloc(patch);
 	}
+}
+
+Patch* drumSynthPatchOf(const Sound& sound) {
+	if (sound.getSynthMode() == SynthMode::FM) {
+		return nullptr;
+	}
+	const Source& source = sound.sources[0];
+	return source.oscType == OscType::DRUM_SYNTH ? source.drumSynthPatch : nullptr;
+}
+
+void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& patch) {
+	for (int32_t i = 0; i < kNumMacros; i++) {
+		const auto m = static_cast<Macro>(i);
+		ModelStackWithAutoParam* withParam = modelStack->getPatchedAutoParamFromId(macroParam(m));
+		if (withParam->autoParam != nullptr) {
+			withParam->autoParam->setCurrentValueInResponseToUserInput(macroPresetValue(patch[macroField(m, patch)]),
+			                                                           withParam);
+		}
+	}
+}
+
+void loadPatch(ModelStackWithThreeMainThings* modelStack, Patch& stored, const Patch& patch) {
+	// The slot targets are the sound's routing, like its cables, so a preset (which has none) mustn't clear them
+	Patch loaded = patch;
+	for (Patch::Id field : kModSlotTargetFields) {
+		loaded[field] = stored[field];
+	}
+	stored = loaded;
+	setMacrosFromPatch(modelStack, loaded);
 }
 
 gsl::owner<Voice*> acquireVoice() {

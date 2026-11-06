@@ -32,6 +32,7 @@
 class Serializer;
 class ParamManager;
 class Sound;
+class ModelStackWithThreeMainThings;
 
 namespace deluge::drum_synth {
 
@@ -104,6 +105,23 @@ uint8_t macroValue127(int32_t presetValue);
 /// The patch and modulation a voice plays: `stored` with the six macro fields replaced by the params' final values,
 /// plus the two modulation slots' offsets on their target fields.
 void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch& out, Modulation& mod);
+
+/// @return the Sound's drum-synth patch, or nullptr if OSC1 isn't a drum synth (FM synth mode has no OSC1 type)
+Patch* drumSynthPatchOf(const Sound& sound);
+
+/// Sets the six macro params to the values `patch` has for their fields, as a user knob move would (so it can be
+/// undone and recorded as automation).
+/// @param modelStack the drum-synth Sound and its ParamManager
+/// @param patch the patch whose macro fields to copy
+void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& patch);
+
+/// Loads `patch` into a drum-synth Sound: the stored patch and the macro params that play part of it. The Sound's own
+/// filter, envelopes, LFOs, cables, FX and modulation-slot targets stay (as with reinitPatch).
+/// @param modelStack the drum-synth Sound and its ParamManager
+/// @param stored the Sound's patch (Source::drumSynthPatch)
+/// @param patch the patch to load
+void loadPatch(ModelStackWithThreeMainThings* modelStack, Patch& stored, const Patch& patch);
+
 /// Frequency factor for the drum-synth oscillators. 1 at note 60 with no transpose, where the LXR's coarse tune
 /// values are absolute.
 inline float pitchFactor(uint32_t phaseIncrement) {

@@ -17,6 +17,7 @@
 
 #include "processing/sound/sound_drum.h"
 #include "definitions_cxx.hpp"
+#include "extern.h"
 #include "gui/views/automation_view.h"
 #include "gui/views/instrument_clip_view.h"
 #include "gui/views/view.h"
@@ -67,6 +68,19 @@ void SoundDrum::noteOn(ModelStackWithThreeMainThings* modelStack, uint8_t veloci
 
 void SoundDrum::noteOff(ModelStackWithThreeMainThings* modelStack, int32_t velocity) {
 	Sound::noteOff(modelStack, &arpeggiator, kNoteForDrum);
+}
+
+static_assert(deluge::drum_piano::kRootNoteCode == kNoteForDrum);
+
+void SoundDrum::noteOnAtPitch(ModelStackWithThreeMainThings* modelStack, int32_t noteCode, uint8_t velocity) {
+	if (polyphonic == PolyphonyMode::CHOKE && (kit != nullptr)) {
+		kit->choke();
+	}
+	Sound::noteOn(modelStack, &arpeggiator, noteCode, zeroMPEValues, 0, 0, 0, velocity, MIDI_CHANNEL_NONE);
+}
+
+void SoundDrum::noteOffAtPitch(ModelStackWithThreeMainThings* modelStack, int32_t noteCode) {
+	Sound::noteOff(modelStack, &arpeggiator, noteCode);
 }
 
 extern bool expressionValueChangesMustBeDoneSmoothly;

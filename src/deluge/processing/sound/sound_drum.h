@@ -44,6 +44,15 @@ public:
 	            uint32_t samplesLate = 0) override;
 	void noteOff(ModelStackWithThreeMainThings* modelStack, int32_t velocity = kDefaultLiftValue) override;
 
+	/// Plays the drum at another pitch than its own, for the drum piano's pitch pads: same choke and polyphony as
+	/// noteOn(). Each note code is a separate note, so a Poly row can play chords.
+	/// @param modelStack this drum and its ParamManager
+	/// @param noteCode the note to play; kNoteForDrum is the drum's own pitch
+	/// @param velocity 1-127
+	void noteOnAtPitch(ModelStackWithThreeMainThings* modelStack, int32_t noteCode, uint8_t velocity);
+	/// Releases a note started by noteOnAtPitch()
+	void noteOffAtPitch(ModelStackWithThreeMainThings* modelStack, int32_t noteCode);
+
 	void setupPatchingForAllParamManagers(Song* song) override;
 	bool readTagFromFile(Deserializer& reader, char const* tagName) override;
 	Error loadAllSamples(bool mayActuallyReadFiles) override;

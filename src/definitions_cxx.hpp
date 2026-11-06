@@ -1122,6 +1122,7 @@ enum KeyboardLayoutType : uint8_t {
 	KeyboardLayoutTypeChordLibrary,
 	KeyboardLayoutTypeDrums,
 	KeyboardLayoutTypeNorns,
+	KeyboardLayoutTypeDrumPiano, // Saved as KeyboardLayoutTypeDrums plus a flag, so older firmware can load the song
 	KeyboardLayoutTypeMaxElement // Keep as boundary
 };
 
