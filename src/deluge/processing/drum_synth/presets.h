@@ -94,4 +94,12 @@ struct UserPresetList {
 	bool add(const char* name);
 };
 
+/// Reads the category's folder into `list`. A missing folder is an empty list.
+Error readUserPresetList(Category category, UserPresetList& list);
+/// Loads a user preset file into `patch`
+Error loadUserPreset(Category category, const char* name, Patch& patch);
+/// Saves `patch` as a new user preset of the category, under the first userPresetName() not on the card. Never
+/// replaces a file. `savedName` gets the name used.
+Error saveUserPreset(Category category, const Patch& patch, PresetName& savedName);
+
 } // namespace deluge::drum_synth

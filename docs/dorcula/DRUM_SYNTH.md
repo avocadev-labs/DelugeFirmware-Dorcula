@@ -17,6 +17,7 @@ is set to Drum synth.
 
 | Page | Items |
 |---|---|
+| **Presets** | Category, Preset (104 factory presets per drum, then your own), Save preset. See [DRUM_PRESETS.md](DRUM_PRESETS.md) |
 | **Model** | Drum / tom (LXR drum 1-3), Snare, Cymbal, Hi-hat. Changing it loads that voice's LXR init settings |
 | **Play** | The six macros: FM / mix, Pitch sweep, Drum decay, Tone, Click, Drive |
 | **Oscillators** | Osc wave, Coarse, Fine, Mod wave, Mod coarse, Mod 2 wave, Mod 2 coarse, Mod 2 level, FM or mix, Noise pitch, PWM |
@@ -118,6 +119,7 @@ row plays and ends, and that its values are in range.
 | DSP, ported from the LXR (oscillators, FM, envelopes, transients, filter, shaper, decimator, the four voice topologies) | `src/deluge/dsp/lxr/` |
 | Lookup tables, extracted from the LXR sources by script | `dsp/lxr/lxr_tables.cpp`, `scripts/dorcula/gen_lxr_tables.py` |
 | Glue: macros, voice pool, patch storage and files, gold knobs | `src/deluge/processing/drum_synth/` |
+| Presets: factory table (generated), categories, user-preset files | `processing/drum_synth/presets.*`, `preset_files.cpp`, `factory_presets.h`; menus in `gui/menu_item/drum_synth/presets.*` |
 | Oscillator type, render path, voice lifecycle | `OscType::DRUM_SYNTH`; `Voice::renderBasicSource`, `VoiceUnisonPartSource`, `Source` |
 | Saving | `Sound` reads/writes `drumSynthModel` and `drumSynthPatch` on the `osc1` tag |
 | Menus | `src/deluge/gui/menu_item/drum_synth/`, `menus.cpp`, `osc/type.h` |
