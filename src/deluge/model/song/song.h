@@ -255,6 +255,8 @@ public:
 	int32_t unautomatedParamValues[deluge::modulation::params::kMaxNumUnpatchedParams];
 
 	String dirPath;
+	/// The snapshot number when loaded from an INSTANT RESUME snapshot (instant_resume.h), otherwise 0
+	uint32_t resumeSequence = 0;
 
 	std::array<SessionMacro, 8> sessionMacros{};
 
