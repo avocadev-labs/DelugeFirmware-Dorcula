@@ -20,7 +20,7 @@
 
 class Serializer;
 
-/// INSTANT RESUME startup mode: a few seconds after the song stops changing, and only while stopped, the whole song is
+/// INSTANT RESUME startup mode: a few seconds after the song stops changing, playing or stopped, the whole song is
 /// written to RESUME/SLOT_A.XML or RESUME/SLOT_B.XML, never to the user's own song file. Each snapshot goes to the
 /// slot that doesn't hold the last good one, so a power cut mid-write still leaves a complete snapshot. At power-on
 /// the newest complete snapshot taken since the last song load or save is loaded, transport stopped, and SAVE goes
