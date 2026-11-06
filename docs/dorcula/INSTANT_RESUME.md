@@ -5,10 +5,10 @@ switched off, saved or not, with the transport stopped.
 
 ## How it works
 
-- **Snapshots:** about 5 s after the song last changed, while **stopped**, with no menu or browser open and nothing
+- **Snapshots:** about 5 s after the song last changed, playing or stopped, with no menu or browser open and nothing
   held, the whole song is written to `RESUME/SLOT_A.XML` or `RESUME/SLOT_B.XML` on the card. Never to your own song
-  file, never into `SONGS/`, and recorded samples aren't moved. Nothing is written while playing (to keep sample
-  streaming safe until the write time is measured on hardware); a change made while playing is written after STOP.
+  file, never into `SONGS/`, and recorded samples aren't moved. Not while recording audio. Audio keeps running during
+  the write, the way SAVE does while playing; buttons pressed during it act once it's done.
 - **Two slots:** each snapshot goes to the slot that doesn't hold the last good one, so a power cut while writing
   still leaves the previous complete snapshot. A slot counts only if its file ends like a song file (`</song>`).
 - **Power-on:** the newest complete snapshot taken since you last loaded or saved a song is loaded. SAVE then goes to
@@ -18,8 +18,8 @@ switched off, saved or not, with the transport stopped.
   marker is still there next time and that slot is skipped (`Resume failed`); the older slot is tried, then the last
   song. A new snapshot into that slot removes the marker.
 
-What can be lost: changes made in the last ~5 s before power-off, plus the write time (unmeasured); changes made
-while playing if the power goes before STOP. Unsaved audio recordings come back only if their temporary files survive.
+What can be lost: changes made in the last ~5 s before power-off, plus the write time (unmeasured). Unsaved audio
+recordings come back only if their temporary files survive.
 
 ## Controls
 
