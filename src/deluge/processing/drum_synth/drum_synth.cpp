@@ -81,8 +81,10 @@ void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& 
 		const auto m = static_cast<Macro>(i);
 		ModelStackWithAutoParam* withParam = modelStack->getPatchedAutoParamFromId(macroParam(m));
 		if (withParam->autoParam != nullptr) {
-			withParam->autoParam->setCurrentValueInResponseToUserInput(macroPresetValue(patch[macroField(m, patch)]),
-			                                                           withParam);
+			// Not as user input: that records automation while recording, and with SHIFT held (the machine
+			// shortcut) it deletes the macro's automation instead
+			withParam->autoParam->setCurrentValueWithNoReversionOrRecording(
+			    withParam, macroPresetValue(patch[macroField(m, patch)]));
 		}
 	}
 }

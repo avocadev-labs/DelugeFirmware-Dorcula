@@ -353,6 +353,18 @@ ActionResult InstrumentClipMinder::buttonAction(deluge::hid::Button b, bool on, 
 		return ActionResult::REMIND_ME_OUTSIDE_CARD_ROUTINE;
 	}
 
+	// SHIFT + SELECT machine browsing: releasing SHIFT keeps the machine, SHIFT + BACK goes back to where it began
+	if (b == SHIFT && !on) {
+		deluge::drum_synth::endMachineBrowse(); // and SHIFT carries on as usual
+	}
+	else if (b == BACK && on && Buttons::isShiftButtonPressed()) {
+		char modelStackMemory[MODEL_STACK_MAX_SIZE];
+		ModelStackWithTimelineCounter* modelStack = currentSong->setupModelStackWithCurrentClip(modelStackMemory);
+		if (deluge::drum_synth::revertMachineBrowse(*getCurrentInstrumentClip(), modelStack)) {
+			return ActionResult::DEALT_WITH;
+		}
+	}
+
 	// If holding save button...
 	if (currentUIMode == UI_MODE_HOLDING_SAVE_BUTTON && on) {
 		currentUIMode = UI_MODE_NONE;
