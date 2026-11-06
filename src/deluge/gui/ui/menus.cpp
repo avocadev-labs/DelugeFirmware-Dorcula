@@ -1908,6 +1908,8 @@ PLACE_SDRAM_BSS reset_settings::Reset resetMidiFollowSettingsMenu{STRING_FOR_RES
                                                                   context_menu::ResetSettingsAction::MidiFollow};
 PLACE_SDRAM_BSS reset_settings::Reset resetMidiDevicesSettingsMenu{STRING_FOR_RESET_MIDI_DEVICES,
                                                                    context_menu::ResetSettingsAction::MidiDevices};
+PLACE_SDRAM_BSS reset_settings::Reset resetResumeDataMenu{STRING_FOR_RESET_RESUME_DATA,
+                                                          context_menu::ResetSettingsAction::ResumeData};
 PLACE_SDRAM_BSS reset_settings::Reset resetAllSettingsMenu{STRING_FOR_FACTORY_RESET,
                                                            context_menu::ResetSettingsAction::All};
 
@@ -1918,6 +1920,7 @@ PLACE_SDRAM_BSS Submenu resetSettingsSubmenu{
         &resetCommunityFeaturesSettingsMenu,
         &resetMidiFollowSettingsMenu,
         &resetMidiDevicesSettingsMenu,
+        &resetResumeDataMenu,
         &resetAllSettingsMenu,
     },
 };

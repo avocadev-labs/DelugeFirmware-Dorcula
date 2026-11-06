@@ -19,6 +19,7 @@
 #include "gui/l10n/l10n.h"
 #include "hid/display/display.h"
 #include "model/song/song.h"
+#include "storage/instant_resume.h"
 #include "storage/storage_manager.h"
 #include "util/d_string.h"
 #include <cstring>
@@ -26,6 +27,8 @@
 
 #define SETTINGS_FOLDER "SETTINGS"
 #define RUNTIME_FEATURE_SETTINGS_FILE "SETTINGS/CommunityFeatures.XML"
+// Written first and renamed into place, so a power cut can't leave no settings file at all
+#define RUNTIME_FEATURE_SETTINGS_NEW_FILE "SETTINGS/CommunityFeatures.new"
 #define TAG_RUNTIME_FEATURE_SETTINGS "runtimeFeatureSettings"
 #define TAG_RUNTIME_FEATURE_SETTING "setting"
 #define TAG_RUNTIME_FEATURE_SETTING_ATTR_NAME "name"
@@ -242,7 +245,11 @@ void RuntimeFeatureSettings::readSettingsFromFile() {
 		// if so, let's move it to the new SETTINGS folder (but first make sure folder exists)
 		FRESULT result = f_mkdir(SETTINGS_FOLDER);
 		if (result == FR_OK || result == FR_EXIST) {
-			result = f_rename("CommunityFeatures.XML", RUNTIME_FEATURE_SETTINGS_FILE);
+			// A power cut between deleting the old file and renaming the new one leaves only the new one
+			result = f_rename(RUNTIME_FEATURE_SETTINGS_NEW_FILE, RUNTIME_FEATURE_SETTINGS_FILE);
+			if (result != FR_OK) {
+				result = f_rename("CommunityFeatures.XML", RUNTIME_FEATURE_SETTINGS_FILE);
+			}
 			if (result == FR_OK) {
 				// this means we moved it
 				// now let's open it
@@ -267,6 +274,9 @@ void RuntimeFeatureSettings::readSettingsFromFile() {
 
 		if (strcmp(currentTag, "startupSong") == 0) {
 			reader.readTagOrAttributeValueString(&startupSong);
+		}
+		if (strcmp(currentTag, "resumeFloor") == 0) {
+			resumeFloor = reader.readTagOrAttributeValueInt();
 		}
 		if (strcmp(currentTag, TAG_RUNTIME_FEATURE_SETTING) == 0) {
 			// Read name
@@ -314,10 +324,14 @@ void RuntimeFeatureSettings::readSettingsFromFile() {
 	smDeserializer.closeWriter();
 }
 
-void RuntimeFeatureSettings::writeSettingsToFile() {
-	f_unlink(RUNTIME_FEATURE_SETTINGS_FILE); // May give error, but no real consequence from that.
+void RuntimeFeatureSettings::rememberCurrentSong() {
+	startupSong.set(currentSong->getSongFullPath().get());
+	resumeFloor = deluge::instant_resume::nextSequence();
+	writeSettingsToFile();
+}
 
-	Error error = StorageManager::createXMLFile(RUNTIME_FEATURE_SETTINGS_FILE, smSerializer, true);
+void RuntimeFeatureSettings::writeSettingsToFile() {
+	Error error = StorageManager::createXMLFile(RUNTIME_FEATURE_SETTINGS_NEW_FILE, smSerializer, true);
 	if (error != Error::NONE) {
 		return;
 	}
@@ -325,7 +339,9 @@ void RuntimeFeatureSettings::writeSettingsToFile() {
 	writer.writeOpeningTagBeginning(TAG_RUNTIME_FEATURE_SETTINGS);
 	writer.writeFirmwareVersion();
 	writer.writeEarliestCompatibleFirmwareVersion("4.1.3");
-	writer.writeAttribute("startupSong", currentSong->getSongFullPath().get());
+	// The song remembered when it was loaded or saved, not the current one: that may never have been saved
+	writer.writeAttribute("startupSong", startupSong.get());
+	writer.writeAttribute("resumeFloor", static_cast<int32_t>(resumeFloor));
 	writer.writeOpeningTagEnd();
 
 	for (auto& setting : settings) {
@@ -347,5 +363,9 @@ void RuntimeFeatureSettings::writeSettingsToFile() {
 	}
 
 	writer.writeClosingTag(TAG_RUNTIME_FEATURE_SETTINGS);
-	writer.closeFileAfterWriting();
+	if (writer.closeFileAfterWriting() != Error::NONE) {
+		return; // the old file stays
+	}
+	f_unlink(RUNTIME_FEATURE_SETTINGS_FILE); // May give error, but no real consequence from that.
+	f_rename(RUNTIME_FEATURE_SETTINGS_NEW_FILE, RUNTIME_FEATURE_SETTINGS_FILE);
 }
