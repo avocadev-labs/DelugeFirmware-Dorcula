@@ -48,7 +48,7 @@ public:
 			return source.hasAtLeastOneAudioFileLoaded();
 		}
 
-		// A drum synth has no pulse width: its FM macro uses this param (see drum_synth::kMacroSlots)
+		// A drum synth has no pulse width
 		return oscType != OscType::SAMPLE && oscType != OscType::INPUT_L && oscType != OscType::INPUT_R
 		       && oscType != OscType::INPUT_STEREO && oscType != OscType::DRUM_SYNTH;
 	}

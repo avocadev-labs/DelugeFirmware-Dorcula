@@ -1586,9 +1586,19 @@ PLACE_SDRAM_BSS HorizontalMenu dsClickFilterMenu{
     {&dsTransientMenu, &dsTransPitchMenu, &dsFilterTypeMenu, &dsResoMenu, &dsFilterDriveMenu, &dsDecimationMenu,
      &dsVelocityMenu},
 };
+// Two modulation slots reach the patch fields that aren't macros: pick a target, then patch an LFO or envelope to the
+// amount (select on it, or a mod source shortcut), as with any patched param
+PLACE_SDRAM_BSS dsm::ModSlotTarget dsModATargetMenu{STRING_FOR_DS_MOD_A_TARGET, 0};
+PLACE_SDRAM_BSS dsm::ModSlotAmount dsModAMenu{STRING_FOR_DS_MOD_A, 0};
+PLACE_SDRAM_BSS dsm::ModSlotTarget dsModBTargetMenu{STRING_FOR_DS_MOD_B_TARGET, 1};
+PLACE_SDRAM_BSS dsm::ModSlotAmount dsModBMenu{STRING_FOR_DS_MOD_B, 1};
+PLACE_SDRAM_BSS HorizontalMenu dsModMenu{
+    STRING_FOR_DS_MOD_PAGE,
+    {&dsModATargetMenu, &dsModAMenu, &dsModBTargetMenu, &dsModBMenu},
+};
 PLACE_SDRAM_BSS Submenu drumSynthMenu{
     STRING_FOR_DRUM_SYNTH,
-    {&dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu},
+    {&dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu, &dsModMenu},
 };
 
 // On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead

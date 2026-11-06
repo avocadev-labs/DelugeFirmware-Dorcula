@@ -41,46 +41,59 @@ using dsp::lxr::Patch;
 using dsp::lxr::Voice;
 namespace params = deluge::modulation::params;
 
-/// Six patch settings are taken from patched params instead of the patch, so they can be learned to the gold knobs,
-/// automated per step and modulated by patch cables. Each borrows a param that a drum-synth OSC1 leaves unused: the
-/// pulse width and wave index of OSC1 (hybrid params: cables add) and four feedback params that only FM synth mode
-/// uses (linear params: cables scale). Menu value 0-50 covers the patch's whole 0-127 range.
+/// Six patch settings are played from patched params instead of the patch, so they can be learned to the gold knobs,
+/// automated per step and modulated by patch cables (LFOs, envelopes, velocity, random...). Each has its own param
+/// (params::LOCAL_DRUM_FM...), hybrid so that cables add to it. Menu value 0-50 covers the patch's whole 0-127 range.
 enum class Macro : uint8_t { FM, SWEEP, DECAY, TONE, CLICK, DRIVE, kNum };
 constexpr int32_t kNumMacros = static_cast<int32_t>(Macro::kNum);
 
-struct MacroSlot {
-	params::Local param;
-	bool hybrid; // hybrid params add cables; linear ones multiply
+constexpr std::array<params::Local, kNumMacros> kMacroParams{
+    params::LOCAL_DRUM_FM,   params::LOCAL_DRUM_SWEEP, params::LOCAL_DRUM_DECAY,
+    params::LOCAL_DRUM_TONE, params::LOCAL_DRUM_CLICK, params::LOCAL_DRUM_DRIVE,
 };
 
-constexpr std::array<MacroSlot, kNumMacros> kMacroSlots{{
-    {params::LOCAL_OSC_A_PHASE_WIDTH, true},     // FM
-    {params::LOCAL_CARRIER_0_FEEDBACK, false},   // SWEEP
-    {params::LOCAL_OSC_A_WAVE_INDEX, true},      // DECAY
-    {params::LOCAL_MODULATOR_0_FEEDBACK, false}, // TONE
-    {params::LOCAL_MODULATOR_1_FEEDBACK, false}, // CLICK
-    {params::LOCAL_CARRIER_1_FEEDBACK, false},   // DRIVE
-}};
-
 constexpr params::Local macroParam(Macro m) {
-	return kMacroSlots[static_cast<int32_t>(m)].param;
+	return kMacroParams[static_cast<int32_t>(m)];
 }
 
-constexpr bool isMacroParam(int32_t p) {
-	for (const MacroSlot& slot : kMacroSlots) {
-		if (slot.param == p) {
-			return true;
-		}
-	}
-	return false;
+/// Two modulation slots reach the rest of the patch: each slot's param (params::LOCAL_DRUM_MOD_A/B) is an offset,
+/// centred on 0, added to a field chosen per sound (Patch::MOD_A_TARGET/MOD_B_TARGET). Patch an LFO or envelope to
+/// the slot and the cable amount is the modulation depth: 50 swings the field over its whole 0-127 range.
+constexpr int32_t kNumModSlots = 2;
+constexpr std::array<params::Local, kNumModSlots> kModSlotParams{params::LOCAL_DRUM_MOD_A, params::LOCAL_DRUM_MOD_B};
+constexpr std::array<Patch::Id, kNumModSlots> kModSlotTargetFields{Patch::MOD_A_TARGET, Patch::MOD_B_TARGET};
+
+/// The fields a modulation slot can play, in menu order: the continuous ones (Patch::isContinuous) that no macro
+/// already plays
+constexpr std::array<Patch::Id, 13> kModTargets{
+    Patch::FM2_AMOUNT,  Patch::FILTER_RESO, Patch::NOISE_FREQ,   Patch::DECIMATION, Patch::TRANS_PITCH,
+    Patch::PITCH_DECAY, Patch::OSC_FINE,    Patch::FILTER_DRIVE, Patch::PWM_AMOUNT, Patch::ATTACK,
+    Patch::SLOPE,       Patch::PITCH_SLOPE, Patch::OPEN_DECAY,
+};
+
+/// Whether `p` is one of the drum synth's own params (macros and modulation slots)
+constexpr bool isDrumSynthParam(int32_t p) {
+	return p >= params::LOCAL_DRUM_FM && p <= params::LOCAL_DRUM_MOD_B;
 }
 
 /// The patch field a macro plays. FM is the snare's tone/noise mix, since the snare has no FM; Decay is an open
 /// hi-hat's open decay.
 Patch::Id macroField(Macro m, const Patch& patch);
 
+/// The field modulation slot `slot` plays, or Patch::kNumParams if it's off, or set to a field it can't play or the
+/// model doesn't use (the target is kept, and comes back with a model that uses it)
+Patch::Id modSlotTarget(const Patch& patch, int32_t slot);
+/// Points modulation slot `slot` at `target`, or turns it off with Patch::kNumParams
+void setModSlotTarget(Patch& patch, int32_t slot, Patch::Id target);
+
+/// The init patch of `model`, keeping the modulation-slot targets of `old`: like patch cables, the routing is the
+/// sound's, and survives a model change or "Init drum voice"
+Patch reinitPatch(const Patch& old, Model model);
+
 /// Converts a macro param's final (patched) value to a position on the 0-1 range of the patch field
-float macroValue01(Macro m, int32_t finalValue);
+float macroValue01(int32_t finalValue);
+/// Converts a modulation slot param's final (patched) value to an offset on the 0-127 scale (-127 to 127)
+float modSlotOffset127(int32_t finalValue);
 
 /// The param preset value that puts a macro at `value127` on the patch field's scale (inverse of macroValue01, with
 /// no patch cables)
@@ -88,9 +101,9 @@ int32_t macroPresetValue(uint8_t value127);
 /// The patch-field value (0-127) of a macro param's preset value: the inverse of macroPresetValue
 uint8_t macroValue127(int32_t presetValue);
 
-/// The patch and modulation a voice plays: `stored` with the six macro fields replaced by the params' final values.
+/// The patch and modulation a voice plays: `stored` with the six macro fields replaced by the params' final values,
+/// plus the two modulation slots' offsets on their target fields.
 void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch& out, Modulation& mod);
-
 /// Frequency factor for the drum-synth oscillators. 1 at note 60 with no transpose, where the LXR's coarse tune
 /// values are absolute.
 inline float pitchFactor(uint32_t phaseIncrement) {
@@ -107,8 +120,9 @@ gsl::owner<Voice*> acquireVoice();
 void releaseVoice(gsl::owner<Voice*> voice);
 
 /// Puts the macros on the gold knobs, as FM synth mode does with its modulator levels. Only knob pairs still at their
-/// defaults move: Attack/Release becomes Sweep/Decay (ENV1 is only a gate for a drum synth), the LFO rate/depth pair
-/// becomes Tone/FM, and the portamento knob becomes Click. unassignKnobs() puts them back.
+/// defaults move: Attack/Release becomes Sweep/Decay (ENV1 is only a gate for a drum synth), Cutoff/Resonance becomes
+/// Tone/FM (the drum synth has its own filter, and FM synth mode takes the same pair), and the portamento knob
+/// becomes Click. The LFO rate/depth pair keeps its job. unassignKnobs() puts them back.
 void assignKnobs(Sound& sound);
 void unassignKnobs(Sound& sound);
 

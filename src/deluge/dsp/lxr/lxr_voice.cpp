@@ -33,6 +33,9 @@ uint8_t Patch::maxValue(Id id) {
 		return 1;
 	case REPEAT:
 		return 32; // the LXR accepts up to 127; beyond a few dozen it's one long tone
+	case MOD_A_TARGET:
+	case MOD_B_TARGET:
+		return kNumParams - 2; // a field + 1, never a target itself
 	default:
 		return 127;
 	}
@@ -62,6 +65,31 @@ bool Patch::isUsed(Model model, Id id) {
 		return model == Model::SNARE;
 	case PWM_AMOUNT:
 		return true;
+	case MOD_A_TARGET:
+	case MOD_B_TARGET:
+		return false;
+	default:
+		return true;
+	}
+}
+
+bool Patch::isContinuous(Id id) {
+	switch (id) {
+	case OSC_WAVE:
+	case OSC_COARSE:
+	case MOD_WAVE:
+	case MOD_COARSE:
+	case MOD2_WAVE:
+	case MOD2_COARSE:
+	case MIX_MODE:
+	case REPEAT:
+	case HAT_OPEN:
+	case TRANS_WAVE:
+	case FILTER_TYPE:
+	case VELOCITY_TO_VOLUME:
+	case MOD_A_TARGET:
+	case MOD_B_TARGET:
+		return false;
 	default:
 		return true;
 	}
@@ -73,7 +101,7 @@ const char* Patch::name(Id id) {
 	    "fmAmount",   "fm2Amount",  "mixMode",    "pitchDecay", "pitchSlope",  "pitchAmount", "attack",
 	    "decay",      "slope",      "repeat",     "openDecay",  "hatOpen",     "transWave",   "transVolume",
 	    "transPitch", "filterType", "filterFreq", "filterReso", "filterDrive", "noiseFreq",   "snareMix",
-	    "drive",      "decimation", "pwm",        "veloToVol",
+	    "drive",      "decimation", "pwm",        "veloToVol",  "modATarget",  "modBTarget",
 	};
 	return kNames[id];
 }
@@ -173,7 +201,7 @@ void Voice::apply(const Patch& p, const Modulation& m, float pitch) {
 	model_ = p.model;
 
 	osc_.waveform = waveform(p[P::OSC_WAVE]);
-	osc_.midiFreq = (p[P::OSC_COARSE] << 8) | p[P::OSC_FINE];
+	osc_.midiFreq = (p[P::OSC_COARSE] << 8) | modulated127(p, P::OSC_FINE, m[P::OSC_FINE]);
 	osc_.recalcFreq();
 	osc_.modNodeValue = pitch;
 
@@ -188,46 +216,46 @@ void Voice::apply(const Patch& p, const Modulation& m, float pitch) {
 	modOsc2_.modNodeValue = pitch;
 
 	filterType_ = std::min<uint8_t>(p[P::FILTER_TYPE], kFilterOff - 1) + 1;
-	filter_.setFilterValue(valueShaper(modulated01(p, P::FILTER_FREQ, m.filterFreq), kFilterShaper));
-	filter_.setReso(p[P::FILTER_RESO] / 127.f);
-	filter_.setDrive(p[P::FILTER_DRIVE] / 127.f);
+	filter_.setFilterValue(valueShaper(modulated01(p, P::FILTER_FREQ, m[P::FILTER_FREQ]), kFilterShaper));
+	filter_.setReso(modulated01(p, P::FILTER_RESO, m[P::FILTER_RESO]));
+	filter_.setDrive(modulated01(p, P::FILTER_DRIVE, m[P::FILTER_DRIVE]));
 
-	shaper_.setShape(modulated01(p, P::DRIVE, m.drive));
-	decimator_.setFromParam(p[P::DECIMATION] / 127.f);
+	shaper_.setShape(modulated01(p, P::DRIVE, m[P::DRIVE]));
+	decimator_.setFromParam(modulated01(p, P::DECIMATION, m[P::DECIMATION]));
 
-	ampEg_.setAttack(p[P::ATTACK]);
-	const uint8_t decay = modulated127(p, P::DECAY, m.decay);
+	ampEg_.setAttack(modulated127(p, P::ATTACK, m[P::ATTACK]));
+	const uint8_t decay = modulated127(p, P::DECAY, m[P::DECAY]);
 	if (model_ == Model::HIHAT) {
 		// the LXR keeps both decays and picks one when the hat is triggered
-		ampEg_.decay =
-		    p[P::HAT_OPEN] ? SlopeEg2::calcDecay(modulated127(p, P::OPEN_DECAY, m.decay)) : SlopeEg2::calcDecay(decay);
+		ampEg_.decay = p[P::HAT_OPEN] ? SlopeEg2::calcDecay(modulated127(p, P::OPEN_DECAY, m[P::OPEN_DECAY]))
+		                              : SlopeEg2::calcDecay(decay);
 	}
 	else {
 		ampEg_.setDecay(decay);
 	}
-	ampEg_.setSlope(p[P::SLOPE]);
+	ampEg_.setSlope(modulated127(p, P::SLOPE, m[P::SLOPE]));
 	ampEg_.repeat = std::min<uint8_t>(p[P::REPEAT], Patch::maxValue(P::REPEAT));
 
-	pitchEg_.setDecay(p[P::PITCH_DECAY]);
-	pitchEg_.setSlope(p[P::PITCH_SLOPE]);
+	pitchEg_.setDecay(modulated127(p, P::PITCH_DECAY, m[P::PITCH_DECAY]));
+	pitchEg_.setSlope(modulated127(p, P::PITCH_SLOPE, m[P::PITCH_SLOPE]));
 	{
-		const float val = modulated01(p, P::PITCH_AMOUNT, m.pitchAmount);
+		const float val = modulated01(p, P::PITCH_AMOUNT, m[P::PITCH_AMOUNT]);
 		egPitchModAmount_ = val * val * 32; // calcPitchModAmount, continuous
 	}
 
-	fmAmount_ = modulated01(p, P::FM_AMOUNT, m.fmAmount);
-	fmAmount2_ = p[P::FM2_AMOUNT] / 127.f;
+	fmAmount_ = modulated01(p, P::FM_AMOUNT, m[P::FM_AMOUNT]);
+	fmAmount2_ = modulated01(p, P::FM2_AMOUNT, m[P::FM2_AMOUNT]);
 	mixOscs_ = p[P::MIX_MODE] != 0;
 	volumeMod_ = p[P::VELOCITY_TO_VOLUME] != 0;
-	pwm_ = p[P::PWM_AMOUNT] / 127.f;
+	pwm_ = modulated01(p, P::PWM_AMOUNT, m[P::PWM_AMOUNT]);
 
 	transient_.setWaveform(p[P::TRANS_WAVE]);
-	transient_.volume = modulated01(p, P::TRANS_VOLUME, m.transientVolume);
-	transient_.pitch = transientPitch(p[P::TRANS_PITCH]);
+	transient_.volume = modulated01(p, P::TRANS_VOLUME, m[P::TRANS_VOLUME]);
+	transient_.pitch = transientPitch(modulated127(p, P::TRANS_PITCH, m[P::TRANS_PITCH]));
 
 	noiseOsc_.waveform = kTri; // as the LXR initialises it; only its frequency calculation is used
-	noiseOsc_.freq = (p[P::NOISE_FREQ] / 127.f) * 22000;
-	mix_ = p[P::SNARE_MIX] / 127.f;
+	noiseOsc_.freq = modulated01(p, P::NOISE_FREQ, m[P::NOISE_FREQ]) * 22000;
+	mix_ = modulated01(p, P::SNARE_MIX, m[P::SNARE_MIX]);
 
 	if (model_ == Model::CYMBAL || model_ == Model::HIHAT) {
 		osc_.fmMod = 1; // the carrier's depth is set by the modulator gains

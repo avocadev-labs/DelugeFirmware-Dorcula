@@ -1386,13 +1386,6 @@ PatchCableAcceptance Sound::maySourcePatchToParam(PatchSource s, uint8_t p, Para
 
 	PatchedParamSet* patchedParams = paramManager->getPatchedParamSet();
 
-	// A drum-synth OSC1 plays six patch settings from params that would otherwise only apply to FM synth mode or to
-	// other oscillator types (see drum_synth::kMacroSlots): let cables reach them
-	if (sources[0].oscType == OscType::DRUM_SYNTH && synthMode != SynthMode::FM && p != 255
-	    && deluge::drum_synth::isMacroParam(p)) {
-		return PatchCableAcceptance::ALLOWED;
-	}
-
 	switch (p) {
 	case params::GLOBAL_NONE:
 		return PatchCableAcceptance::DISALLOWED;
@@ -1405,6 +1398,16 @@ PatchCableAcceptance Sound::maySourcePatchToParam(PatchSource s, uint8_t p, Para
 		           && s != PatchSource::SIDECHAIN)
 		           ? PatchCableAcceptance::ALLOWED
 		           : PatchCableAcceptance::DISALLOWED;
+
+	case params::LOCAL_DRUM_FM:
+	case params::LOCAL_DRUM_SWEEP:
+	case params::LOCAL_DRUM_DECAY:
+	case params::LOCAL_DRUM_TONE:
+	case params::LOCAL_DRUM_CLICK:
+	case params::LOCAL_DRUM_DRIVE:
+	case params::LOCAL_DRUM_MOD_A:
+	case params::LOCAL_DRUM_MOD_B:
+		return playsDrumSynth() ? PatchCableAcceptance::ALLOWED : PatchCableAcceptance::DISALLOWED;
 
 	case params::LOCAL_OSC_A_PHASE_WIDTH:
 		if (getSynthMode() == SynthMode::FM) {
@@ -3917,6 +3920,11 @@ bool Sound::readParamTagFromFile(Deserializer& reader, char const* tagName, Para
 		patchedParams->readParam(reader, patchedParamsSummary, params::LOCAL_FOLD, readAutomationUpToPos);
 		reader.exitTag("waveFold");
 	}
+	else if (const params::ParamType p = params::fileStringToParam(params::Kind::PATCHED, tagName, true);
+	         deluge::drum_synth::isDrumSynthParam(p)) {
+		patchedParams->readParam(reader, patchedParamsSummary, p, readAutomationUpToPos);
+		reader.exitTag(tagName);
+	}
 
 	else if (!strcmp(tagName, "envelope1")) {
 		reader.match('{');
@@ -4194,6 +4202,12 @@ void Sound::writeParamsToFile(Serializer& writer, ParamManager* paramManager, bo
 	patchedParams->writeParamAsAttribute(writer, "hpfMorph", params::LOCAL_HPF_MORPH, writeAutomation);
 
 	patchedParams->writeParamAsAttribute(writer, "waveFold", params::LOCAL_FOLD, writeAutomation);
+
+	// Drum synth: only written when set, so other sounds' files don't change
+	for (int32_t p = params::LOCAL_DRUM_FM; p <= params::LOCAL_DRUM_MOD_B; p++) {
+		patchedParams->writeParamAsAttribute(writer, params::paramNameForFile(params::Kind::PATCHED, p), p,
+		                                     writeAutomation, true);
+	}
 
 	writer.writeOpeningTagEnd();
 
