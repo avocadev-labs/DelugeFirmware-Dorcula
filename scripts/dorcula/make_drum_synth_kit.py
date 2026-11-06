@@ -160,6 +160,8 @@ def kit_xml():
 	hpfMode="HPLadder"
 	filterRoute="H2L"
 	modFXType="none">
+	<defaultParams>
+	</defaultParams>
 	<soundSources>
 {sounds}	</soundSources>
 </kit>

@@ -8,6 +8,8 @@
 	hpfMode="HPLadder"
 	filterRoute="H2L"
 	modFXType="none">
+	<defaultParams>
+	</defaultParams>
 	<soundSources>
 			<sound
 				name="Iron Kick"
