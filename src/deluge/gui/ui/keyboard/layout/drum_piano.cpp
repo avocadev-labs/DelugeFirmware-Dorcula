@@ -23,26 +23,31 @@
 #include "model/instrument/kit.h"
 #include "model/model_stack.h"
 #include "processing/drum_synth/drum_synth.h"
-#include "processing/drum_synth/drum_synth_presets.h"
+#include "processing/drum_synth/presets.h"
 #include "processing/sound/sound_drum.h"
 #include "util/d_string.h"
 
 namespace deluge::gui::ui::keyboard::layout {
 
-using drum_synth::kDrumSynthPresets;
+using drum_synth::FactoryPreset;
 using drum_synth::Patch;
 
 namespace {
 
-constexpr int32_t kNumPresets = std::size(kDrumSynthPresets);
-static_assert(kNumPresets <= drum_piano::kPadsPerRow, "one pad per preset");
 static_assert(drum_piano::kPadsPerRow == kDisplayWidth);
 static_assert(kDisplayHeight * drum_piano::kPadsPerRow <= kHighestKeyboardNote, "a note per pad");
 
 constexpr int32_t kModePadColumn = kDisplayWidth;
 
-Patch presetPatch(int32_t preset) {
-	return Patch{kDrumSynthPresets[preset].model, kDrumSynthPresets[preset].values};
+/// The factory presets a row's PRESET pads offer: those of the loaded patch's category, one per pad (each category
+/// fits a row, checked by the unit tests)
+std::span<const FactoryPreset> rowPresets(const Patch& loaded) {
+	return drum_synth::factoryPresets(drum_synth::guessCategory(loaded));
+}
+
+/// Which of rowPresets(loaded) is loaded, or -1
+int32_t loadedPreset(const Patch& loaded) {
+	return drum_synth::findFactoryPreset(drum_synth::guessCategory(loaded), loaded);
 }
 
 /// The drum-synth patch of a drum that shows presets, or nullptr if it shows pitches
@@ -98,9 +103,9 @@ bool KeyboardLayoutDrumPiano::padPlays(int32_t row, int32_t x, HeldPad& held) {
 		return false;
 	}
 	held = HeldPad{.row = static_cast<int16_t>(row)};
-	if (presetTarget(*drum) != nullptr) {
+	if (const Patch* loaded = presetTarget(*drum); loaded != nullptr) {
 		held.preset = static_cast<int8_t>(x);
-		return x < kNumPresets;
+		return x < static_cast<int32_t>(rowPresets(*loaded).size());
 	}
 	held.noteCode = static_cast<int16_t>(drum_piano::noteCodeForPad(drum->piano.pitch, x));
 	held.auditionsRow = held.noteCode == drum_piano::kRootNoteCode;
@@ -178,15 +183,21 @@ void KeyboardLayoutDrumPiano::playAtPitch(SoundDrum& drum, int32_t noteCode, uin
 
 void KeyboardLayoutDrumPiano::loadPreset(SoundDrum& drum, int32_t preset) {
 	Patch* stored = drum_synth::drumSynthPatchOf(drum);
-	char memory[MODEL_STACK_MAX_SIZE];
-	ModelStackWithThreeMainThings* modelStack = drumModelStack(memory, drum);
-	const Patch patch = presetPatch(preset);
-	display->displayPopup(kDrumSynthPresets[preset].name);
-	// Pressing the loaded preset again just plays it, keeping any macro tweaks
-	if (stored == nullptr || modelStack == nullptr || *stored == patch) {
+	if (stored == nullptr) {
 		return;
 	}
-	drum_synth::loadPatch(modelStack, *stored, patch);
+	const std::span<const FactoryPreset> presets = rowPresets(*stored);
+	if (preset >= static_cast<int32_t>(presets.size())) {
+		return;
+	}
+	char memory[MODEL_STACK_MAX_SIZE];
+	ModelStackWithThreeMainThings* modelStack = drumModelStack(memory, drum);
+	display->displayPopup(presets[preset].name);
+	// Pressing the loaded preset again just plays it, keeping any macro tweaks
+	if (modelStack == nullptr || loadedPreset(*stored) == preset) {
+		return;
+	}
+	drum_synth::loadPatch(modelStack, *stored, presets[preset].patch());
 	getCurrentInstrument()->beenEdited();
 	keyboardScreen.requestRendering();
 }
@@ -272,20 +283,35 @@ void KeyboardLayoutDrumPiano::renderPads(RGB image[][kDisplayWidth + kSideBarWid
 		const int32_t row = scroll + y;
 		Drum* drum = drumForRow(row);
 		const Patch* loaded = (drum != nullptr) ? presetTarget(*drum) : nullptr;
+		// Looked up once per row: finding a patch's category scans the whole factory library
+		std::span<const FactoryPreset> presets;
+		int32_t loadedIndex = -1;
+		if (loaded != nullptr) {
+			presets = rowPresets(*loaded);
+			loadedIndex = loadedPreset(*loaded);
+		}
 		const RGB rowColour = getNoteColour(row);
 		for (int32_t x = 0; x < kDisplayWidth; ++x) {
 			HeldPad pad;
 			RGB& out = image[y][x];
-			if (!padPlays(row, x, pad)) {
+			if (loaded != nullptr) {
+				if (x >= static_cast<int32_t>(presets.size())) {
+					out = colours::black;
+				}
+				else if (currentNotesState.noteEnabled(noteForPad(x, y))) {
+					out = colours::white_full;
+				}
+				else {
+					// The loaded preset is lit, the others dim, coloured by drum model
+					const RGB colour = modelColour(presets[x].model);
+					out = (x == loadedIndex) ? colour : colour.dim(3);
+				}
+			}
+			else if (!padPlays(row, x, pad)) {
 				out = colours::black;
 			}
 			else if (currentNotesState.noteEnabled(noteForPad(x, y))) {
 				out = colours::white_full;
-			}
-			else if (loaded != nullptr) {
-				// The loaded preset is lit, the others dim, coloured by drum model
-				const RGB colour = modelColour(kDrumSynthPresets[pad.preset].model);
-				out = (*loaded == presetPatch(pad.preset)) ? colour : colour.dim(3);
 			}
 			else {
 				// The drum's own pitch is brightest, its octaves half bright

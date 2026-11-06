@@ -79,6 +79,7 @@ file(GLOB_RECURSE deluge_SOURCES
         ../../src/deluge/dsp/lxr/lxr_voice.cpp
         ../../src/deluge/dsp/lxr/lxr_tables.cpp
         ../../src/deluge/processing/drum_synth/macros.cpp
+        ../../src/deluge/processing/drum_synth/presets.cpp
 )
 
 add_executable(UnitTests
@@ -110,6 +111,7 @@ add_executable(UnitTests
         drum_synth_timing_tests.cpp
         drum_synth_modulation_tests.cpp
         drum_piano_tests.cpp
+        drum_presets_tests.cpp
 )
 add_test(NAME UnitTests
         COMMAND UnitTests)

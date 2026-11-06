@@ -54,11 +54,15 @@ void setModSlotTarget(Patch& patch, int32_t slot, Patch::Id target) {
 }
 
 Patch reinitPatch(const Patch& old, Model model) {
-	Patch patch = Patch::init(model);
+	return withModSlotTargets(Patch::init(model), old);
+}
+
+Patch withModSlotTargets(const Patch& patch, const Patch& routing) {
+	Patch out = patch;
 	for (Patch::Id field : kModSlotTargetFields) {
-		patch[field] = old[field];
+		out[field] = routing[field];
 	}
-	return patch;
+	return out;
 }
 
 float macroValue01(int32_t finalValue) {

@@ -72,13 +72,8 @@ void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& 
 }
 
 void loadPatch(ModelStackWithThreeMainThings* modelStack, Patch& stored, const Patch& patch) {
-	// The slot targets are the sound's routing, like its cables, so a preset (which has none) mustn't clear them
-	Patch loaded = patch;
-	for (Patch::Id field : kModSlotTargetFields) {
-		loaded[field] = stored[field];
-	}
-	stored = loaded;
-	setMacrosFromPatch(modelStack, loaded);
+	stored = withModSlotTargets(patch, stored);
+	setMacrosFromPatch(modelStack, patch);
 }
 
 gsl::owner<Voice*> acquireVoice() {

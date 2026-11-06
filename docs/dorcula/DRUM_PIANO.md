@@ -34,9 +34,11 @@ The 16 pads play the drum chromatically, one semitone apart, left to right. The 
 
 ### PRESET
 
-The pads load the example kit's drum-synth presets into the row (`processing/drum_synth/drum_synth_presets.h`:
-12 presets, coloured by model: red drum/tom, yellow snare/clap, cyan cymbal, green hi-hat). The loaded preset's pad is
-lit, the others are dim, and a popup names the preset.
+The pads load the factory presets of the row's category into the row (`processing/drum_synth/presets.h`: a kick
+row shows the 16 kicks, a clap row the 12 claps, and so on; the category is the one the Drum synth > Presets page
+would open on). They are coloured by model: red drum/tom, yellow snare/clap, cyan cymbal, green hi-hat. The loaded
+preset's pad is lit, the others are dim, and a popup names the preset. To reach another category, pick a preset from
+it on the Presets page once; the row's pads then follow.
 
 **Pads select, they don't trigger.** Pressing a pad loads that preset into the row and plays it once at the drum's
 own pitch, so you hear what you picked. The row then keeps that preset: steps, MIDI input and the root pitch pad all
@@ -48,7 +50,7 @@ what was heard. Selection keeps "what you hear is what the row plays".
 
 Loading changes only the drum-synth part: the patch and the six macro params (written as knob moves, so recording
 automation while loading records them, as the Drum synth menu does). The row's filter, envelopes, LFOs, patch
-cables, FX, level, polyphony and name stay. PRESET pads never record notes.
+cables, FX, level, polyphony, name and Mod A/B targets stay. PRESET pads never record notes.
 
 ### Per-row independence
 

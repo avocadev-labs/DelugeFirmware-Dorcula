@@ -24,7 +24,7 @@
 					cents="0"
 					retrigPhase="-1"
 					drumSynthModel="drum"
-					drumSynthPatch="001C3F00340400460000281E5F00373C000000024622066E14460000697F0000" />
+					drumSynthPatch="001C3F00340400460000281E5F00373C000000024622066E14280000467F0000" />
 				<osc2
 					type="sine"
 					transpose="0"
@@ -48,7 +48,7 @@
 						drumDecay="0xEEDDBB77"
 						drumTone="0x5DBB76ED"
 						drumClick="0x0D1A3468"
-						drumDrive="0x53A74E9D">
+						drumDrive="0x0D1A3468">
 					<envelope1
 						attack="0x80000000"
 						decay="0xE6666654"
@@ -95,7 +95,7 @@
 					cents="0"
 					retrigPhase="-1"
 					drumSynthModel="drum"
-					drumSynthPatch="01183F022404006400001E166E00462E000000055A22005A28640000787F0000" />
+					drumSynthPatch="01183F022404006400001E166E00462E000000055A22005A283C0000507F0000" />
 				<osc2
 					type="sine"
 					transpose="0"
@@ -119,7 +119,7 @@
 						drumDecay="0x0D1A3468"
 						drumTone="0x356AD5AB"
 						drumClick="0x356AD5AB"
-						drumDrive="0x71E3C78F">
+						drumDrive="0x2142850A">
 					<envelope1
 						attack="0x80000000"
 						decay="0xE6666654"
@@ -663,7 +663,7 @@
 					cents="0"
 					retrigPhase="-1"
 					drumSynthModel="drum"
-					drumSynthPatch="05213F045004003C000023165000322E000000094622007F0000000078194600" />
+					drumSynthPatch="05213F045004003C000023165000322E000000094622007F0000000060194600" />
 				<osc2
 					type="sine"
 					transpose="0"
@@ -687,7 +687,7 @@
 						drumDecay="0xE4C99327"
 						drumTone="0x7FFFFFFF"
 						drumClick="0x0D1A3468"
-						drumDrive="0x71E3C78F">
+						drumDrive="0x4183060C">
 					<envelope1
 						attack="0x80000000"
 						decay="0xE6666654"

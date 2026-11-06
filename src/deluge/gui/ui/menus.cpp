@@ -65,6 +65,7 @@
 #include "gui/menu_item/drum/init_voice.h"
 #include "gui/menu_item/drum/voice_defaults.h"
 #include "gui/menu_item/drum_synth/drum_synth.h"
+#include "gui/menu_item/drum_synth/presets.h"
 #include "gui/menu_item/dx/browse.h"
 #include "gui/menu_item/dx/engine_select.h"
 #include "gui/menu_item/dx/global_params.h"
@@ -1596,9 +1597,17 @@ PLACE_SDRAM_BSS HorizontalMenu dsModMenu{
     STRING_FOR_DS_MOD_PAGE,
     {&dsModATargetMenu, &dsModAMenu, &dsModBTargetMenu, &dsModBMenu},
 };
+// Presets per drum: factory ones (in firmware) and the user's own (DRUMSYNTH folder on the card)
+PLACE_SDRAM_BSS dsm::PresetCategory dsPresetCategoryMenu{STRING_FOR_DS_CATEGORY};
+PLACE_SDRAM_BSS dsm::PresetBrowse dsPresetBrowseMenu{STRING_FOR_DS_PRESET};
+PLACE_SDRAM_BSS dsm::SavePreset dsSavePresetMenu{STRING_FOR_DS_SAVE_PRESET};
+PLACE_SDRAM_BSS Submenu dsPresetsMenu{
+    STRING_FOR_DS_PRESETS,
+    {&dsPresetCategoryMenu, &dsPresetBrowseMenu, &dsSavePresetMenu},
+};
 PLACE_SDRAM_BSS Submenu drumSynthMenu{
     STRING_FOR_DRUM_SYNTH,
-    {&dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu, &dsModMenu},
+    {&dsPresetsMenu, &dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu, &dsModMenu},
 };
 
 // On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead

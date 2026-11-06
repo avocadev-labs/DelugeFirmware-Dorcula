@@ -90,6 +90,9 @@ void setModSlotTarget(Patch& patch, int32_t slot, Patch::Id target);
 /// The init patch of `model`, keeping the modulation-slot targets of `old`: like patch cables, the routing is the
 /// sound's, and survives a model change or "Init drum voice"
 Patch reinitPatch(const Patch& old, Model model);
+/// `patch` with the modulation-slot targets of `routing`. Presets carry no routing, so loading or matching one keeps
+/// the sound's own targets.
+Patch withModSlotTargets(const Patch& patch, const Patch& routing);
 
 /// Converts a macro param's final (patched) value to a position on the 0-1 range of the patch field
 float macroValue01(int32_t finalValue);
@@ -116,7 +119,7 @@ Patch* drumSynthPatchOf(const Sound& sound);
 void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& patch);
 
 /// Loads `patch` into a drum-synth Sound: the stored patch and the macro params that play part of it. The Sound's own
-/// filter, envelopes, LFOs, cables, FX and modulation-slot targets stay (as with reinitPatch).
+/// filter, envelopes, LFOs, cables, FX and modulation-slot targets stay.
 /// @param modelStack the drum-synth Sound and its ParamManager
 /// @param stored the Sound's patch (Source::drumSynthPatch)
 /// @param patch the patch to load

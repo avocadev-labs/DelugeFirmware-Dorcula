@@ -5,7 +5,7 @@
 #include "model/drum/drum_piano.h"
 #include "processing/drum_synth/drum_machine_rows.h"
 #include "processing/drum_synth/drum_synth.h"
-#include "processing/drum_synth/drum_synth_presets.h"
+#include "processing/drum_synth/factory_presets.h"
 #include <cmath>
 #include <vector>
 
@@ -278,34 +278,35 @@ TEST(DrumSynthTest, drumMachineStartsWithAKickAndOnlyHatsChoke) {
 	}
 }
 
-TEST(DrumSynthTest, presetsFitOnePadRowAndAreInRange) {
-	CHECK(std::size(ds::kDrumSynthPresets) <= deluge::drum_piano::kPadsPerRow);
-	for (const ds::DrumSynthPreset& preset : ds::kDrumSynthPresets) {
-		for (int32_t id = 0; id < Patch::kNumParams; id++) {
-			CHECK_TEXT(preset.values[id] <= Patch::maxValue(static_cast<Patch::Id>(id)), preset.name);
-		}
+TEST(DrumSynthTest, eachCategoryFitsOneDrumPianoPadRow) {
+	for (int32_t c = 0; c < ds::kNumCategories; c++) {
+		CHECK(ds::factoryPresets(static_cast<ds::Category>(c)).size() <= deluge::drum_piano::kPadsPerRow);
 	}
 }
 
 TEST(DrumSynthTest, drumMachineRowsAreAmongThePresets) {
 	// So a new drum machine's rows show their preset pad lit
 	for (const ds::DrumMachineRow& row : ds::kDrumMachineRows) {
-		bool found = false;
-		for (const ds::DrumSynthPreset& preset : ds::kDrumSynthPresets) {
-			found |= (Patch{preset.model, preset.values} == Patch{row.model, row.values});
-		}
-		CHECK_TEXT(found, row.name);
+		const Patch patch{row.model, row.values};
+		CHECK_TEXT(ds::findFactoryPreset(ds::guessCategory(patch), patch) >= 0, row.name);
 	}
+}
+
+TEST(DrumSynthTest, presetsKeepTheSoundsModSlotTargets) {
+	Patch routed = ds::kFactoryPresets[0].patch();
+	ds::setModSlotTarget(routed, 0, Patch::PITCH_DECAY);
+	const Patch loaded = ds::withModSlotTargets(ds::kFactoryPresets[1].patch(), routed);
+	CHECK(ds::modSlotTarget(loaded, 0) == Patch::PITCH_DECAY);
+	CHECK_EQUAL(1, ds::findFactoryPreset(ds::kFactoryPresets[1].category, loaded));
 }
 
 TEST(DrumSynthTest, presetsPlayAndEndAcrossTheDrumPianoRange) {
 	namespace dp = deluge::drum_piano;
 	const int32_t lowest = dp::noteCodeForPad(dp::kMinPitch, 0) - dp::kRootNoteCode;
 	const int32_t highest = dp::noteCodeForPad(dp::kMaxPitch, dp::kPadsPerRow - 1) - dp::kRootNoteCode;
-	for (const ds::DrumSynthPreset& preset : ds::kDrumSynthPresets) {
+	for (const ds::FactoryPreset& preset : ds::kFactoryPresets) {
 		for (int32_t semitones : {lowest, 0, highest}) {
-			const auto s =
-			    renderHit(Patch{preset.model, preset.values}, 44100 * 20, kBlockSize, std::exp2(semitones / 12.f));
+			const auto s = renderHit(preset.patch(), 44100 * 20, kBlockSize, std::exp2(semitones / 12.f));
 			CHECK_TEXT(peak(s) > 0, preset.name);
 			CHECK_TEXT(static_cast<int32_t>(s.size()) < 44100 * 20, preset.name);
 		}
