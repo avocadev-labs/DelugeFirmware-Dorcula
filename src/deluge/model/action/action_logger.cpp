@@ -49,6 +49,7 @@
 #include "playback/mode/session.h"
 #include "playback/playback_handler.h"
 #include "processing/engines/audio_engine.h"
+#include "storage/instant_resume.h"
 #include "util/functions.h"
 #include <new>
 #include <string.h>
@@ -88,6 +89,7 @@ Action* ActionLogger::getNewAction(ActionType newActionType, ActionAddition addT
 	if (!currentSong) {
 		return nullptr;
 	}
+	deluge::instant_resume::noteSongChanged();
 	deleteLog(AFTER);
 
 	// If not on a View, not allowed!
@@ -341,6 +343,7 @@ Action* ActionLogger::recordPerformanceViewPress(FXColumnPress fxPressBefore[kDi
 // things will break?
 bool ActionLogger::revert(TimeType time, bool updateVisually, bool doNavigation) {
 	D_PRINTLN("ActionLogger::revert");
+	deluge::instant_resume::noteSongChanged();
 
 	deleteLastActionIfEmpty();
 

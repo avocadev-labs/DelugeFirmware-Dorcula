@@ -62,6 +62,7 @@
 #include "processing/sound/sound_instrument.h"
 #include "processing/stem_export/stem_export.h"
 #include "storage/flash_storage.h"
+#include "storage/instant_resume.h"
 #include "storage/storage_manager.h"
 #include "util/lookuptables/lookuptables.h"
 #include "util/try.h"
@@ -1168,6 +1169,7 @@ void Song::writeToFile() {
 
 	writer.writeFirmwareVersion();
 	writer.writeEarliestCompatibleFirmwareVersion("4.1.0-alpha");
+	deluge::instant_resume::writeSnapshotAttributes(writer);
 
 	writer.writeAttribute("previewNumPads", 144);
 	writer.insertCommaIfNeeded();
