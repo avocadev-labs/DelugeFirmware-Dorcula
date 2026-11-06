@@ -2,6 +2,7 @@
 // comparison with the original LXR code is done separately by tests/lxr_golden (it needs the LXR sources and qemu).
 #include "CppUTest/TestHarness.h"
 #include "dsp/lxr/lxr_voice.h"
+#include "processing/drum_synth/drum_machine_rows.h"
 #include "processing/drum_synth/drum_synth.h"
 #include <cmath>
 #include <vector>
@@ -253,5 +254,28 @@ TEST(DrumSynthTest, longestAttackAndDecayStillEnd) {
 TEST(DrumSynthTest, macroValue127InvertsPresetValue) {
 	for (int32_t v = 0; v <= 127; v++) {
 		LONGS_EQUAL(v, ds::macroValue127(ds::macroPresetValue(v)));
+	}
+}
+
+TEST(DrumSynthTest, drumMachineRowsPlayAndEnd) {
+	for (const ds::DrumMachineRow& row : ds::kDrumMachineRows) {
+		const auto s = renderHit(Patch{row.model, row.values}, 44100 * 20);
+		CHECK_TEXT(peak(s) > 1000, row.name);
+		CHECK_TEXT(static_cast<int32_t>(s.size()) < 44100 * 20, row.name);
+	}
+}
+
+TEST(DrumSynthTest, drumMachineRowValuesAreInRange) {
+	for (const ds::DrumMachineRow& row : ds::kDrumMachineRows) {
+		for (int32_t id = 0; id < Patch::kNumParams; id++) {
+			CHECK_TEXT(row.values[id] <= Patch::maxValue(static_cast<Patch::Id>(id)), row.name);
+		}
+	}
+}
+
+TEST(DrumSynthTest, drumMachineStartsWithAKickAndOnlyHatsChoke) {
+	CHECK(ds::kDrumMachineRows[0].model == Model::DRUM); // the bottom row
+	for (const ds::DrumMachineRow& row : ds::kDrumMachineRows) {
+		CHECK_EQUAL(row.model == Model::HIHAT, row.choke);
 	}
 }

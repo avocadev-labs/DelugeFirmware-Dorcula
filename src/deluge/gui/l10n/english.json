@@ -552,6 +552,7 @@
     "STRING_FOR_NEW_SYNTH_CREATED": "New synth created",
     "STRING_FOR_NEW_FM_SYNTH_CREATED": "New dx7 synth created",
     "STRING_FOR_NEW_KIT_CREATED": "New kit created",
+    "STRING_FOR_NEW_DRUM_MACHINE_CREATED": "New drum machine created",
     "STRING_FOR_CAN_ONLY_IMPORT_WHOLE_FOLDER_INTO_BRAND_NEW_KIT": "Can only import whole folder into brand-new kit",
     "STRING_FOR_CANT_IMPORT_WHOLE_FOLDER_INTO_AUDIO_CLIP": "Can't import whole folder into audio clip",
     "STRING_FOR_IMPOSSIBLE_FROM_GRID": "Impossible from Grid",

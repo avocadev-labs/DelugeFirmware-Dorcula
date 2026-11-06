@@ -955,8 +955,11 @@ bool InstrumentClipView::handleInstrumentChange(OutputType outputType) {
 		            == RuntimeFeatureStateToggle::On);
 	}
 
-	if (!isMIDIorCV && (is_fm || Buttons::isShiftButtonPressed())) {
-		return createNewInstrument(outputType, is_fm);
+	// MOD7 + KIT makes a drum machine, as MOD7 + SYNTH makes an FM synth
+	bool is_drum_machine = outputType == OutputType::KIT && Buttons::isButtonPressed(deluge::hid::button::MOD7);
+
+	if (!isMIDIorCV && (is_fm || is_drum_machine || Buttons::isShiftButtonPressed())) {
+		return createNewInstrument(outputType, is_fm, is_drum_machine);
 	}
 	else {
 		return changeOutputType(outputType);
@@ -1733,12 +1736,13 @@ void InstrumentClipView::doubleClipLengthAction() {
 	}
 }
 
-bool InstrumentClipView::createNewInstrument(OutputType newOutputType, bool is_dx) {
-	if (InstrumentClipMinder::createNewInstrument(newOutputType, is_dx)) {
+bool InstrumentClipView::createNewInstrument(OutputType newOutputType, bool is_dx, bool is_drum_machine) {
+	if (InstrumentClipMinder::createNewInstrument(newOutputType, is_dx, is_drum_machine)) {
 		recalculateColours();
 		uiNeedsRendering(getRootUI());
 
-		if (newOutputType == OutputType::KIT) {
+		// A blank kit starts by choosing its first row's sound; a drum machine already has its rows
+		if (newOutputType == OutputType::KIT && !is_drum_machine) {
 			char modelStackMemory[MODEL_STACK_MAX_SIZE];
 			ModelStackWithTimelineCounter* modelStack = currentSong->setupModelStackWithCurrentClip(modelStackMemory);
 

@@ -94,6 +94,22 @@ Deluge yet: loading it is one of the first things to check on hardware.
 `tests/lxr_bench/demo.cpp` renders the same presets to WAV files (the raw engine, without Deluge filter, FX or
 level).
 
+## Drum machine
+
+In clip view (or automation or keyboard view), hold **MOD7** and press **KIT**, as MOD7 + SYNTH makes an FM synth.
+This makes a new kit with eight drum-synth rows, bottom to top: KICK, SNARE, CLAP, CL HAT, OP HAT (the hats choke
+each other), TOM, RIM, CYMBAL. They are presets from the example kit, each row's Sound set up exactly as the kit saves
+it (`Sound::setupAsDrumSynth`). As with any new kit, the clip must be empty when coming from another instrument type.
+
+A drum machine is an ordinary kit: it is named `DRUM000`, `DRUM001`… and saved in `KITS`, rows can be swapped for
+samples or synth presets, and older firmware loads it (minus the drum-synth oscillator). There is no separate
+instrument type: around 380 places test for `OutputType::KIT`, and a drum machine wants every one of them to treat it
+as a kit.
+
+The rows come from `DRUM_MACHINE` in `scripts/dorcula/make_drum_synth_kit.py`, which writes
+`src/deluge/processing/drum_synth/drum_machine_rows.h`; rerun it after changing a preset. Host tests check that every
+row plays and ends, and that its values are in range.
+
 ## How it's built
 
 | Part | Where |
@@ -188,4 +204,5 @@ up to 16 released voices are kept for reuse. Per drum-synth oscillator: 33 bytes
 
 Not flashed. When you decide to try it, back up the SD card, copy `deluge.bin` to it as you would any community
 firmware build, and keep the current firmware on hand to roll back. First things to check: the type menu, a
-drum-synth row playing and saving/reloading, the example kit loading, and Voice usage with a busy kit.
+drum-synth row playing and saving/reloading, the example kit loading, MOD7 + KIT making a drum machine (eight rows,
+named, playing, saving as `DRUMnnn`), and Voice usage with a busy kit.

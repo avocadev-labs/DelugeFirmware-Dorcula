@@ -222,6 +222,39 @@ void Sound::setupAsSample(ParamManagerForTimeline* paramManager) {
 	doneReadingFromFile();
 }
 
+Error Sound::setupAsDrumSynth(ParamManagerForTimeline* paramManager, const deluge::dsp::lxr::Patch& patch) {
+	sources[0].setOscType(OscType::DRUM_SYNTH);
+	if (sources[0].drumSynthPatch == nullptr) {
+		return Error::INSUFFICIENT_RAM;
+	}
+	*sources[0].drumSynthPatch = patch;
+	lpfMode = FilterMode::TRANSISTOR_24DB;
+
+	PatchedParamSet* patchedParams = paramManager->getPatchedParamSet();
+	patchedParams->params[params::LOCAL_OSC_B_VOLUME].setCurrentValueBasicForSetup(-2147483648);
+	patchedParams->params[params::LOCAL_LPF_RESONANCE].setCurrentValueBasicForSetup(-2147483648);
+	patchedParams->params[params::LOCAL_LPF_FREQ].setCurrentValueBasicForSetup(2147483647);
+	// The drum-synth envelope shapes the hit; ENV1 only gates it, so a shorter release can cut it on note-off
+	patchedParams->params[params::LOCAL_ENV_0_ATTACK].setCurrentValueBasicForSetup(-2147483648);
+	patchedParams->params[params::LOCAL_ENV_0_SUSTAIN].setCurrentValueBasicForSetup(2147483647);
+	patchedParams->params[params::LOCAL_ENV_0_RELEASE].setCurrentValueBasicForSetup(2147483647);
+	for (int32_t i = 0; i < deluge::drum_synth::kNumMacros; i++) {
+		const auto macro = static_cast<deluge::drum_synth::Macro>(i);
+		patchedParams->params[deluge::drum_synth::macroParam(macro)].setCurrentValueBasicForSetup(
+		    deluge::drum_synth::macroPresetValue(patch[deluge::drum_synth::macroField(macro, patch)]));
+	}
+
+	// Half the usual velocity cable, as the example kit has it: the LXR's own velocity switch stays off
+	paramManager->getPatchCableSet()->numPatchCables = 1;
+	paramManager->getPatchCableSet()->patchCables[0].setup(PatchSource::VELOCITY, params::LOCAL_VOLUME,
+	                                                       getParamFromUserValue(params::PATCH_CABLE, 25));
+
+	deluge::drum_synth::assignKnobs(*this);
+	setupDefaultExpressionPatching(paramManager);
+	doneReadingFromFile();
+	return Error::NONE;
+}
+
 void Sound::setupAsDefaultSynth(ParamManager* paramManager) {
 
 	PatchedParamSet* patchedParams = paramManager->getPatchedParamSet();

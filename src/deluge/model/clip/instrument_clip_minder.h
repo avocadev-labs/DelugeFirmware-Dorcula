@@ -37,7 +37,8 @@ public:
 	InstrumentClipMinder();
 	static void redrawNumericDisplay();
 	virtual void displayOrLanguageChanged();
-	bool createNewInstrument(OutputType newOutputType, bool is_dx = false);
+	/// is_drum_machine: for a kit, fill it with drum-synth rows (see drum_synth/drum_machine.h)
+	bool createNewInstrument(OutputType newOutputType, bool is_dx = false, bool is_drum_machine = false);
 	void setLedStates();
 	virtual void focusRegained();
 	virtual ActionResult buttonAction(deluge::hid::Button b, bool on, bool inCardRoutine);

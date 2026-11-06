@@ -237,6 +237,9 @@ public:
 
 	virtual bool isDrum() { return false; }
 	void setupAsSample(ParamManagerForTimeline* paramManager);
+	/// Sets up a new Sound as a drum-synth voice playing `patch`: macros on the gold knobs, ENV1 as a gate, as the
+	/// example drum-synth kit saves its rows. Returns INSUFFICIENT_RAM if the patch couldn't be allocated.
+	Error setupAsDrumSynth(ParamManagerForTimeline* paramManager, const deluge::dsp::lxr::Patch& patch);
 	void recalculateAllVoicePhaseIncrements(ModelStackWithSoundFlags* modelStack);
 	void set_cents(int8_t new_cents);
 	Error loadAllAudioFiles(bool mayActuallyReadFiles);

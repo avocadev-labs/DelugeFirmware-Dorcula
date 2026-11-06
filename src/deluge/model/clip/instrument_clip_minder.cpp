@@ -43,12 +43,14 @@
 #include "model/clip/instrument_clip.h"
 #include "model/consequence/consequence.h"
 #include "model/instrument/cv_instrument.h"
+#include "model/instrument/kit.h"
 #include "model/instrument/midi_instrument.h"
 #include "model/scale/preset_scales.h"
 #include "model/song/song.h"
 #include "modulation/midi/midi_param.h"
 #include "modulation/midi/midi_param_collection.h"
 #include "playback/mode/arrangement.h"
+#include "processing/drum_synth/drum_machine.h"
 #include "processing/engines/cv_engine.h"
 #include "processing/sound/sound_instrument.h"
 #include "util/lookuptables/lookuptables.h"
@@ -152,7 +154,7 @@ void InstrumentClipMinder::drawMIDIControlNumber(int32_t controlNumber, bool aut
 	}
 }
 #pragma GCC pop
-bool InstrumentClipMinder::createNewInstrument(OutputType newOutputType, bool is_dx) {
+bool InstrumentClipMinder::createNewInstrument(OutputType newOutputType, bool is_dx, bool is_drum_machine) {
 	Error error;
 
 	OutputType oldOutputType = getCurrentOutputType();
@@ -169,7 +171,9 @@ bool InstrumentClipMinder::createNewInstrument(OutputType newOutputType, bool is
 	bool shouldReplaceWholeInstrument = currentSong->shouldOldOutputBeReplaced(clip);
 
 	String newName;
-	char const* thingName = (newOutputType == OutputType::SYNTH) ? "SYNT" : "KIT";
+	char const* thingName = (newOutputType == OutputType::SYNTH) ? "SYNT"
+	                        : is_drum_machine                    ? deluge::drum_synth::kDrumMachineThingName
+	                                                             : "KIT";
 	error = Browser::currentDir.set(getInstrumentFolder(newOutputType));
 	if (error != Error::NONE) {
 gotError:
@@ -209,7 +213,16 @@ gotError:
 
 	clip->backupPresetSlot();
 
-	if (newOutputType == OutputType::KIT) {
+	if (is_drum_machine) {
+		// Before attaching, so attaching gives each row its NoteRow, as when a kit preset loads. Out of RAM partway,
+		// the rows made so far stay.
+		error = deluge::drum_synth::addDrumMachineRows(*static_cast<Kit*>(newInstrument), clip);
+		if (error != Error::NONE) {
+			display->displayError(error);
+		}
+		display->consoleText(deluge::l10n::get(deluge::l10n::String::STRING_FOR_NEW_DRUM_MACHINE_CREATED));
+	}
+	else if (newOutputType == OutputType::KIT) {
 		display->consoleText(deluge::l10n::get(deluge::l10n::String::STRING_FOR_NEW_KIT_CREATED));
 	}
 	else {
