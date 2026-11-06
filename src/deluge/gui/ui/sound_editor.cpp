@@ -51,6 +51,7 @@
 #include "processing/sound/sound_instrument.h"
 #include "processing/source.h"
 #include "storage/flash_storage.h"
+#include "storage/instant_resume.h"
 #include "storage/multi_range/multisample_range.h"
 #include "util/comparison.h"
 
@@ -948,6 +949,7 @@ void SoundEditor::goUpOneLevel() {
 }
 
 ActionResult SoundEditor::exitCompletely() {
+	deluge::instant_resume::noteSongChanged(); // menu edits don't go through the undo log
 
 	if (inSettingsMenu()) {
 		// First, save settings

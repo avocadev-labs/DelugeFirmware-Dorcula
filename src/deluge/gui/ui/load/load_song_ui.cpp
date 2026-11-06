@@ -165,8 +165,9 @@ void LoadSongUI::enterKeyPress() {
 
 	else {
 		performLoad(); // May fail
-		if (FlashStorage::defaultStartupSongMode == StartupSongMode::LASTOPENED) {
-			runtimeFeatureSettings.writeSettingsToFile();
+		if (FlashStorage::defaultStartupSongMode == StartupSongMode::LASTOPENED
+		    || FlashStorage::defaultStartupSongMode == StartupSongMode::INSTANT_RESUME) {
+			runtimeFeatureSettings.rememberCurrentSong();
 		}
 	}
 }
@@ -294,8 +295,9 @@ void LoadSongUI::doQueueLoadNextSongIfAvailable(int8_t offset) {
 				songFound = true;
 				AudioEngine::logAction("performLoad");
 				performLoad();
-				if (FlashStorage::defaultStartupSongMode == StartupSongMode::LASTOPENED) {
-					runtimeFeatureSettings.writeSettingsToFile();
+				if (FlashStorage::defaultStartupSongMode == StartupSongMode::LASTOPENED
+				    || FlashStorage::defaultStartupSongMode == StartupSongMode::INSTANT_RESUME) {
+					runtimeFeatureSettings.rememberCurrentSong();
 				}
 			}
 		}

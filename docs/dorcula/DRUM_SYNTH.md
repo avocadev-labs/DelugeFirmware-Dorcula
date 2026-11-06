@@ -143,8 +143,14 @@ row plays and ends, and that its values are in range.
 
 In clip or keyboard view, **hold SHIFT and turn SELECT** on a drum-synth sound to step through 45 machines in eight
 families: BD (kick), SD (snare), CP (clap), CH (closed hat), OH (open hat), LT (tom), RS (rim / perc), CY (cymbal).
-Clockwise goes to the next, counter-clockwise to the previous, wrapping round. The display shows the machine (OLED:
-`BD CLASSIC`, 7-segment: `BDCL`).
+Clockwise goes to the next, counter-clockwise to the previous, wrapping round. The display shows the machine while
+SHIFT is held (OLED: `BD CLASSIC` and `1 / 45`, 7-segment: `BDCL`).
+
+- **Listening:** while stopped, each turn plays one short hit of a kit row (0.3 s, the kit's default velocity). While
+  playing there's no extra hit: the row's next step plays the new machine, the other rows carry on, and the sequencer
+  doesn't restart. The row's audition pad works as usual either way.
+- **Keep or go back:** releasing SHIFT keeps the machine. **SHIFT + BACK** (still holding SHIFT) goes back to the
+  machine the sound had at the first turn, as it was. Without a browse under way SHIFT + BACK is redo as ever.
 
 | Family | Machines |
 |---|---|
@@ -170,8 +176,9 @@ The list is `MACHINES` in `scripts/dorcula/drum_presets.py`, generated into `mac
   sound as it was is kept as the patch of the machine whose preset it is, or otherwise the first machine of the
   category it most likely belongs to. Switching loads the patch the way the Presets page does (`drum_synth::loadPatch`): the Mod
   A/B routing, Deluge filters, FX, polyphony and patch cables stay as they are.
-- **Switching** stops the sound's voices, so a hit of the old machine can't carry on as the new one, and clears the
-  undo history, as preset browsing does.
+- **Switching** fades the sound's sounding hits out quickly (no click) and clears the undo history, as preset browsing
+  does. The macros are set without recording automation, so switching while recording (with SHIFT held) no longer
+  deletes their automation; an automated macro takes over again at its next automation point.
 - **Saving:** a sound whose machine was changed saves its machines as one more `osc1` attribute,
   `drumSynthMachines` (hex: patch size, current machine id, count, then id, model and values of each visited machine;
   about 1.5 KB of memory per such sound). Other sounds save as before; older builds ignore the attribute. Damaged or cut-short data falls back to the
