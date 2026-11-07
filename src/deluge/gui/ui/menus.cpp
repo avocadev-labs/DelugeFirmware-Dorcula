@@ -1610,11 +1610,12 @@ PLACE_SDRAM_BSS Submenu drumSynthMenu{
     {&dsPresetsMenu, &dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu, &dsModMenu},
 };
 
-// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead
+// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead. Osc wave sits next to
+// the tuning, as WAV does on a drum machine's first page, rather than four menus down in Oscillators
 PLACE_SDRAM_BSS HorizontalMenu drumPageMenu{
     STRING_FOR_DRUM_PAGE,
-    {&masterTransposeMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu, &dsDecayMenu,
-     &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
+    {&masterTransposeMenu, &dsOscWaveMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu,
+     &dsDecayMenu, &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
 };
 
 PLACE_SDRAM_BSS Submenu soundEditorRootDrumActionsMenu{

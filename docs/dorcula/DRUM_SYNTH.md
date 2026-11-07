@@ -28,8 +28,8 @@ is set to Drum synth.
 Only the items a model uses are shown. Values are 0-127 like on the LXR (the macros are 0-50 like other Deluge
 params, covering the same range). The drum synth is OSC1-only; a file that puts it on OSC2 loads a sine there.
 
-3. The kit-row **Drum** page (phase 0) shows the drum synth's own FM, sweep, decay, tone, click and drive on drum-synth
-   rows, in place of the envelope-based sweep and click it uses on other rows. **Actions > Init drum voice** resets
+3. The kit-row **Drum** page (phase 0) shows the drum synth's own osc wave (Sine, Triangle, Saw, Square, Noise, PWM;
+   only for models that use it), FM, sweep, decay, tone, click and drive on drum-synth rows, in place of the envelope-based sweep and click it uses on other rows. **Actions > Init drum voice** resets
    a drum-synth row to its model's init settings.
 
 ### The six macros
