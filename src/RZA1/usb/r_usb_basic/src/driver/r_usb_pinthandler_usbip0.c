@@ -64,8 +64,12 @@ void usb_pstd_usb_handler(uint32_t sense)
     if (!alreadyAllDealtWith)
     { // return; // By Rohan
 
-        /* Write countup */
-        g_usb_pstd_usb_int.wp = ((g_usb_pstd_usb_int.wp + 1) % USB_INT_BUFSIZE);
+        /* Write countup. When the ring is full this one event is dropped: lapping the reader would discard every
+         * pending event at once, and a lost USB MIDI completion leaves MIDI stuck until the cable is replugged. */
+        if (((g_usb_pstd_usb_int.wp + 1) % USB_INT_BUFSIZE) != g_usb_pstd_usb_int.rp)
+        {
+            g_usb_pstd_usb_int.wp = ((g_usb_pstd_usb_int.wp + 1) % USB_INT_BUFSIZE);
+        }
     }
 
     /*

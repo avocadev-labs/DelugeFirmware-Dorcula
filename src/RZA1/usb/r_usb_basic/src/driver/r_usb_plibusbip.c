@@ -906,6 +906,13 @@ void usb_pstd_brdy_pipe_process_rohan_midi(uint16_t bitsts)
 
     uint16_t end_flag = usb_read_data_fast_rohan(pipe); // Reads the armed packet into receiveData
 
+    // The FIFO may not be ready yet right after it was switched to this pipe, which USB audio makes the usual case.
+    // Giving up here waits for a BRDY that never comes: the pipe raises no new one while this packet sits unread.
+    for (int retry = 0; (retry < 8) && (USB_FIFOERROR == end_flag); retry++)
+    {
+        end_flag = usb_read_data_fast_rohan(pipe);
+    }
+
     if (USB_READEND != end_flag) // I condensed USB_READSHRT into READEND
     {
         // FIFO error, which seems to be bubbled up by the buffer not being ready

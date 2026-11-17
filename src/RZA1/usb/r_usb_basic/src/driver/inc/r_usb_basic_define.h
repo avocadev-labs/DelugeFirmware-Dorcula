@@ -43,8 +43,10 @@
 #define USB_VERSION_MAJOR (1)
 #define USB_VERSION_MINOR (20)
 
-#define CLSDATASIZE     (32u) /* Transfer data size for Standard Request */
-#define USB_INT_BUFSIZE (10u) /* Size of Interrupt info buffer */
+#define CLSDATASIZE (32u) /* Transfer data size for Standard Request */
+/* 64 rather than 10: streaming USB audio adds an event or two per millisecond to the ones USB MIDI makes, and the
+ * ring has to hold them through a stall of the task that drains it (a card load, for one). */
+#define USB_INT_BUFSIZE (64u) /* Size of Interrupt info buffer */
 #define USB_EVENT_MAX   (10u)
 
 /* Scheduler use define */
