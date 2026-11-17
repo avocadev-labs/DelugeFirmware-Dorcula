@@ -83,6 +83,7 @@ protected:
 	void enterKeyPress() override;
 	void folderContentsReady(int32_t entryDirection) override;
 	void currentFileChanged(int32_t movementDirection) override;
+	bool scrollsAcrossFolders() override { return true; }
 
 private:
 	bool showingAuditionPads();

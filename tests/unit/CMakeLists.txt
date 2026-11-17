@@ -93,6 +93,7 @@ add_executable(UnitTests
         name_compare_tests.cpp
         default_name_tests.cpp
         preset_folder_title_tests.cpp
+        neighbour_folder_tests.cpp
         encoder_acceleration_tests.cpp
         rgb_tests.cpp
         notes_state_tests.cpp

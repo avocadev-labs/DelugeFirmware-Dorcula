@@ -22,6 +22,7 @@
 #include "gui/context_menu/delete_file.h"
 #include "gui/l10n/l10n.h"
 #include "gui/ui/browser/default_name.h"
+#include "gui/ui/browser/neighbour_folder.h"
 #include "gui/ui_timer_manager.h"
 #include "gui/views/view.h"
 #include "hid/buttons.h"
@@ -1044,10 +1045,10 @@ gotErrorAfterAllocating:
 			return;
 		}
 
-		else { // Wrap to end
+		else { // Wrap to end - of the previous folder, if scrolling carries across folders
 			scrollPosVertical = 0;
 
-			if (numFileItemsDeletedAtEnd) {
+			if ((scrollsAcrossFolders() && stepIntoNeighbourFolder(-1)) || numFileItemsDeletedAtEnd) {
 				newCatalogSearchDirection = CATALOG_SEARCH_LEFT;
 searchFromOneEnd:
 				D_PRINTLN("reloading and wrap");
@@ -1081,7 +1082,7 @@ searchFromOneEnd:
 		else {
 			scrollPosVertical = 9999;
 
-			if (numFileItemsDeletedAtStart) {
+			if ((scrollsAcrossFolders() && stepIntoNeighbourFolder(1)) || numFileItemsDeletedAtStart) {
 				newCatalogSearchDirection = CATALOG_SEARCH_RIGHT;
 				goto searchFromOneEnd;
 			}
@@ -1788,6 +1789,92 @@ Error Browser::goIntoFolder(char const* folderName) {
 	}
 
 	return error;
+}
+
+/// Feeds every subfolder of a folder to the picker.
+static Error considerSubfolders(char const* dirPath, deluge::gui::browser::NeighbourFolderPicker& picker) {
+	Error error = Error::NONE;
+	staticDIR = D_TRY_CATCH(FatFS::Directory::open(dirPath), fatError, { return fatfsErrorToDelugeError(fatError); });
+
+	while (true) {
+		audioFileManager.loadAnyEnqueuedClusters();
+
+		staticFNO = D_TRY_CATCH(staticDIR.read(), fatError, {
+			error = fatfsErrorToDelugeError(fatError);
+			break;
+		});
+
+		if (staticFNO.fname[0] == 0) {
+			break; /* End of dir */
+		}
+		if (staticFNO.fname[0] != '.' && (staticFNO.fattrib & AM_DIR)) {
+			picker.consider(staticFNO.fname);
+		}
+	}
+
+	staticDIR.close();
+	return error;
+}
+
+/// Whether a folder has at least one preset file directly inside it. An unreadable folder counts as holding none.
+static bool folderHoldsPresets(char const* dirPath) {
+	bool holdsPresets = false;
+	staticDIR = D_TRY_CATCH(FatFS::Directory::open(dirPath), fatError, { return false; });
+
+	while (!holdsPresets) {
+		audioFileManager.loadAnyEnqueuedClusters();
+
+		staticFNO = D_TRY_CATCH(staticDIR.read(), fatError, { break; });
+
+		if (staticFNO.fname[0] == 0) {
+			break; /* End of dir */
+		}
+		holdsPresets = staticFNO.fname[0] != '.' && !(staticFNO.fattrib & AM_DIR)
+		               && isAllowedFileExtension(staticFNO.fname, allowedFileExtensionsXML);
+	}
+
+	staticDIR.close();
+	return holdsPresets;
+}
+
+bool Browser::stepIntoNeighbourFolder(int32_t direction) {
+	using namespace deluge::gui::browser;
+
+	if (!isDirectSubfolderOf(currentDir.get(), kFolderScrollTopFolder)) {
+		return false;
+	}
+
+	String startDir;
+	String folderName;
+	char const* slashAddress = strrchr(currentDir.get(), '/');
+	startDir.set(&currentDir);
+	if (folderName.set(slashAddress + 1) != Error::NONE) {
+		return false;
+	}
+	char const* startFolderName = strrchr(startDir.get(), '/') + 1;
+
+	// Folders without presets are passed over; the pass ends on coming back round to where it started.
+	while (true) {
+		NeighbourFolderPicker picker(folderName.get(), direction);
+		if (considerSubfolders(kFolderScrollTopFolder, picker) != Error::NONE) {
+			break;
+		}
+		char const* neighbour = picker.get();
+		if (neighbour == nullptr || !strcasecmp(neighbour, startFolderName)) {
+			break;
+		}
+
+		if (folderName.set(neighbour) != Error::NONE || currentDir.set(kFolderScrollTopFolder) != Error::NONE
+		    || currentDir.concatenate("/") != Error::NONE || currentDir.concatenate(&folderName) != Error::NONE) {
+			break;
+		}
+		if (folderHoldsPresets(currentDir.get())) {
+			return true;
+		}
+	}
+
+	currentDir.set(&startDir);
+	return false;
 }
 
 Error Browser::goUpOneDirectoryLevel() {

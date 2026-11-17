@@ -139,6 +139,12 @@ public:
 protected:
 	Error setEnteredTextFromCurrentFilename();
 	Error goUpOneDirectoryLevel();
+	/// Points currentDir at the neighbouring SYNTHS subfolder that holds presets, so scrolling carries on there.
+	/// @param direction Positive for the next folder, negative for the previous one.
+	/// @return true if currentDir changed; false (currentDir untouched) outside SYNTHS subfolders or with no neighbour.
+	bool stepIntoNeighbourFolder(int32_t direction);
+	/// Whether scrolling past either end of a folder carries on into the neighbouring folder instead of wrapping.
+	virtual bool scrollsAcrossFolders() { return false; }
 	virtual Error arrivedInNewFolder(int32_t direction, char const* filenameToStartAt = nullptr,
 	                                 char const* defaultDir = nullptr);
 	bool predictExtendedText() override;
