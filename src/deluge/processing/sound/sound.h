@@ -151,6 +151,10 @@ public:
 
 	VoicePriority voicePriority = VoicePriority::MEDIUM;
 
+	/// Short label shown as the display title in place of "SYNTH" (e.g. "KICK"), for presets that are drums built on
+	/// the synth engine. Comes from the preset's `drumKind` attribute; empty for ordinary sounds.
+	String drumKind;
+
 	bool skippingRendering = true;
 
 	std::bitset<kNumExpressionDimensions> expressionSourcesChangedAtSynthLevel{0};

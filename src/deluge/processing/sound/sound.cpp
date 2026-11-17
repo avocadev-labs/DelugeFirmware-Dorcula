@@ -1259,6 +1259,11 @@ Error Sound::readTagFromFileOrError(Deserializer& reader, char const* tagName, P
 		reader.exitTag("maxVoices");
 	}
 
+	else if (!strcmp(tagName, "drumKind")) {
+		reader.readTagOrAttributeValueString(&drumKind);
+		reader.exitTag("drumKind");
+	}
+
 	else if (!strcmp(tagName, "voicePriority")) {
 		voicePriority = static_cast<VoicePriority>(reader.readTagOrAttributeValueInt());
 		reader.exitTag("voicePriority");
@@ -4197,6 +4202,9 @@ void Sound::writeToFile(Serializer& writer, bool savingSong, ParamManager* param
 		writer.writeAttribute("path", pathAttribute);
 	}
 	writer.writeAttribute("maxVoices", maxVoiceCount);
+	if (!drumKind.isEmpty()) {
+		writer.writeAttribute("drumKind", drumKind.get());
+	}
 
 	writer.writeOpeningTagEnd();
 

@@ -2037,15 +2037,25 @@ void View::displayOutputName(Output* output, bool doBlink, Clip* clip) {
 		channel = static_cast<int32_t>(((AudioOutput*)output)->mode);
 	}
 
+	// A drum built on the synth engine reads better under its kind ("KICK") than under "SYNTH".
+	char const* typeLabel = nullptr;
+	if (output->type == OutputType::SYNTH) {
+		String& drumKind = static_cast<SoundInstrument*>(output)->drumKind;
+		if (!drumKind.isEmpty()) {
+			typeLabel = drumKind.get();
+		}
+	}
+
 	drawOutputNameFromDetails(output->type, channel, channelSuffix, output->name.get(), output->name.isEmpty(),
-	                          editedByUser, doBlink, clip);
+	                          editedByUser, doBlink, clip, typeLabel);
 	deluge::hid::display::OLED::markChanged();
 }
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstack-usage="
 void View::drawOutputNameFromDetails(OutputType outputType, int32_t channel, int32_t channelSuffix, char const* name,
-                                     bool isNameEmpty, bool editedByUser, bool doBlink, Clip* clip) {
+                                     bool isNameEmpty, bool editedByUser, bool doBlink, Clip* clip,
+                                     char const* typeLabel) {
 	if (doBlink) {
 		using namespace indicator_leds;
 		LED led;
@@ -2110,7 +2120,7 @@ void View::drawOutputNameFromDetails(OutputType outputType, int32_t channel, int
 		deluge::hid::display::oled_canvas::Canvas& canvas = hid::display::OLED::main;
 		hid::display::OLED::clearMainImage();
 
-		char const* outputTypeText = getOutputTypeName(outputType, channel);
+		char const* outputTypeText = (typeLabel != nullptr) ? typeLabel : getOutputTypeName(outputType, channel);
 
 #if OLED_MAIN_HEIGHT_PIXELS == 64
 		int32_t yPos = OLED_MAIN_TOPMOST_PIXEL + 12;
