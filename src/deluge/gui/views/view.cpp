@@ -26,6 +26,7 @@
 #include "gui/l10n/l10n.h"
 #include "gui/menu_item/colour.h"
 #include "gui/menu_item/submenu.h"
+#include "gui/ui/browser/preset_folder_title.h"
 #include "gui/ui/keyboard/keyboard_screen.h"
 #include "gui/ui/load/load_instrument_preset_ui.h"
 #include "gui/ui/load/load_song_ui.h"
@@ -2037,9 +2038,14 @@ void View::displayOutputName(Output* output, bool doBlink, Clip* clip) {
 		channel = static_cast<int32_t>(((AudioOutput*)output)->mode);
 	}
 
-	// A drum built on the synth engine reads better under its kind ("KICK") than under "SYNTH".
+	// A preset filed in a subfolder reads better under that folder's name ("Bass") than under "SYNTH" or "KIT".
 	char const* typeLabel = nullptr;
-	if (output->type == OutputType::SYNTH) {
+	if (output->type == OutputType::SYNTH || output->type == OutputType::KIT) {
+		typeLabel = deluge::gui::browser::presetFolderTitle(static_cast<Instrument*>(output)->dirPath.get());
+	}
+
+	// Otherwise a drum built on the synth engine reads better under its kind ("KICK") than under "SYNTH".
+	if (typeLabel == nullptr && output->type == OutputType::SYNTH) {
 		String& drumKind = static_cast<SoundInstrument*>(output)->drumKind;
 		if (!drumKind.isEmpty()) {
 			typeLabel = drumKind.get();

@@ -19,6 +19,7 @@
 #include "definitions_cxx.hpp"
 #include "extern.h"
 #include "gui/context_menu/load_instrument_preset.h"
+#include "gui/ui/browser/preset_folder_title.h"
 #include "gui/ui/keyboard/keyboard_screen.h"
 #include "gui/ui/root_ui.h"
 #include "gui/views/arranger_view.h"
@@ -1621,7 +1622,8 @@ doneMoving:
 			emptyFileItems();
 			return toReturn;
 		}
-		view.drawOutputNameFromDetails(outputType, 0, 0, newName.get(), newName.isEmpty(), false, doBlink);
+		view.drawOutputNameFromDetails(outputType, 0, 0, newName.get(), newName.isEmpty(), false, doBlink, nullptr,
+		                               deluge::gui::browser::presetFolderTitle(currentDir.get()));
 	}
 
 	if (display->haveOLED()) {
