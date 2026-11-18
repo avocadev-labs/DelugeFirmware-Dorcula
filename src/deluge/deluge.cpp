@@ -617,8 +617,9 @@ void registerTasks() {
 	// formerly part of cluster loading (why? no idea), actions undo/redo midi commands
 	addRepeatingTask([]() { playbackHandler.slowRoutine(); }, p++, 0.01, 0.09, 0.1, "playback slow routine",
 	                 RESOURCE_SD);
-	// Writes the INSTANT RESUME snapshot once the song has settled; it decides itself whether one is due
-	addRepeatingTask(&deluge::instant_resume::snapshotRoutine, p++, 1.0, 1.0, 5.0, "instant resume snapshot",
+	// Writes the INSTANT RESUME snapshot once the song has settled, and the playback position while playing and on
+	// stop; it decides itself whether either is due
+	addRepeatingTask(&deluge::instant_resume::snapshotRoutine, p++, 0.5, 0.5, 1.0, "instant resume snapshot",
 	                 RESOURCE_SD | RESOURCE_SD_ROUTINE);
 	// 31-39: Idle priority (40 for dyn tasks)
 	p = 31;

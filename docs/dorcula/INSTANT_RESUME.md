@@ -1,7 +1,7 @@
 # Instant resume
 
 **SETTINGS > DEFAULTS > STARTUP SONG > INSTANT RESUME** powers the Deluge on into the song as it was when it was
-switched off, saved or not, with the transport stopped.
+switched off, saved or not, with the transport stopped and PLAY ready to carry on from where it was.
 
 ## How it works
 
@@ -21,13 +21,35 @@ switched off, saved or not, with the transport stopped.
 What can be lost: changes made in the last ~5 s before power-off, plus the write time (unmeasured). Unsaved audio
 recordings come back only if their temporary files survive.
 
+## Playback position
+
+The song opens stopped, and the first PLAY carries on from where it was last playing instead of from the beginning.
+This works in every STARTUP SONG mode, and also when the song is opened again from the song browser.
+
+- **Kept on the card:** the Deluge gets no warning before its power goes, so the position can't be saved at
+  power-off. It's written to `RESUME/POS_A.BIN` / `RESUME/POS_B.BIN` (28 bytes, alternating, checksummed) every 2 s
+  while playing and as soon as playback stops. Switching off while playing brings you back to within 2 s of where
+  it was; switching off after STOP, to where it stopped.
+- **Which song:** the position is kept with the song's folder and name, for the last song that played. Open another
+  song and PLAY starts from the beginning as usual.
+- **Only the first PLAY** after the song is opened resumes. Stop and PLAY again starts from the beginning (or the
+  screen, in the arranger), as always. <> + PLAY, a held arranger pad, and PLAY with RECORD on are unchanged too.
+- **Arranger and song view:** a position kept while the arranger was playing resumes when PLAY starts the arranger;
+  one kept in song (session) view is the number of ticks played, so every clip is back at its own place in its loop.
+  If the song reopens in the other view, PLAY starts from the beginning.
+- Internal clock only. Not written while recording audio or exporting stems.
+- **Off:** SETTINGS > COMMUNITY FEATURES > RESUME PLAY POSITION.
+
+Code: `src/deluge/storage/resume_position.{h,cpp}`, `resume_position_record.h` (tested in
+`tests/unit/resume_position_record_tests.cpp`); `PlaybackHandler::setupPlaybackUsingInternalClock` / `endPlayback`.
+
 ## Controls
 
 - **Off:** choose another STARTUP SONG mode. Snapshots stop; the files stay.
 - **Skip once:** hold **BACK** while powering on (`Resume skipped`); the last song opens instead.
 - **Back to the saved version:** load the song as usual. That also makes older snapshots stop counting.
-- **Clear:** SETTINGS > RESET SETTINGS > CLEAR RESUME DATA (asks first) deletes the two slot files and markers in
-  `RESUME/` only. Songs, kits, synths and samples are never deleted.
+- **Clear:** SETTINGS > RESET SETTINGS > CLEAR RESUME DATA (asks first) deletes the two slot files, their markers and the
+  kept playback position, in `RESUME/` only. Songs, kits, synths and samples are never deleted.
 
 ## Startup song fix (all modes)
 
@@ -51,4 +73,9 @@ Code: `src/deluge/storage/instant_resume.{h,cpp}`; boot in `setupStartupSong` (`
 5. Pull the power during a snapshot (watch the card LED ~5 s after a change): the next boot still resumes.
 6. RESET SETTINGS > CLEAR RESUME DATA: the `RESUME/` files are gone, nothing else on the card changed.
 7. With LAST OPENED: open a new empty song, go in and out of SETTINGS, power cycle: the last opened song still opens.
-8. Listen while a snapshot is written: any button lag or audio glitch during the ~5 s-after-edit write?
+8. Play a song for a while, STOP mid-song, wait 2 s, switch off. Power on, PLAY: it carries on from there.
+9. Switch off while playing. Power on, PLAY: it carries on from within 2 s of where it was.
+10. Same two in the arranger and in song view; then load another song: PLAY starts from the beginning.
+11. Listen while playing for a click every 2 s (the position write); COMMUNITY FEATURES > RESUME PLAY POSITION off
+    stops the writes.
+12. Listen while a snapshot is written: any button lag or audio glitch during the ~5 s-after-edit write?

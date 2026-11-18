@@ -25,6 +25,7 @@
 #include "model/song/song.h"
 #include "processing/engines/audio_engine.h"
 #include "storage/flash_storage.h"
+#include "storage/resume_position.h"
 #include "storage/storage_manager.h"
 #include <algorithm>
 #include <cstdlib>
@@ -209,6 +210,8 @@ void noteSongChanged() {
 }
 
 void snapshotRoutine() {
+	// The playback position is kept in every startup mode, and is far too small a write to wait for the song to settle
+	resume_position::routine();
 	if (mayWriteNow()) {
 		writeSnapshot();
 	}
@@ -252,6 +255,8 @@ bool restoreSession() {
 
 void startupFinished() {
 	bootOver = true;
+	// Reads the kept playback position now, so it's there by the time PLAY can be pressed
+	resume_position::routine();
 }
 
 uint32_t nextSequence() {
@@ -270,6 +275,7 @@ void clearRecoveryData() {
 		slots[i] = {};
 	}
 	lastGoodSlot = -1;
+	resume_position::clear();
 }
 
 } // namespace deluge::instant_resume

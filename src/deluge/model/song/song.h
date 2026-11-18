@@ -257,6 +257,9 @@ public:
 	String dirPath;
 	/// The snapshot number when loaded from an INSTANT RESUME snapshot (instant_resume.h), otherwise 0
 	uint32_t resumeSequence = 0;
+	/// Playback has started in this song since it was loaded, or its position has been noted: PLAY no longer starts
+	/// from the position kept on the card (resume_position.h)
+	bool resumePositionConsidered = false;
 
 	std::array<SessionMacro, 8> sessionMacros{};
 

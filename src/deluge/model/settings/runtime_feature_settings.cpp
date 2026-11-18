@@ -179,6 +179,11 @@ void RuntimeFeatureSettings::init() {
 	                  STRING_FOR_COMMUNITY_FEATURE_ALTERNATIVE_PLAYBACK_START_BEHAVIOUR,
 	                  "alternativePlaybackStartBehaviour", RuntimeFeatureStateToggle::Off);
 
+	// ResumePlayPosition
+	SetupOnOffSetting(settings[RuntimeFeatureSettingType::ResumePlayPosition],
+	                  STRING_FOR_COMMUNITY_FEATURE_RESUME_PLAY_POSITION, "resumePlayPosition",
+	                  RuntimeFeatureStateToggle::On);
+
 	// EnableGridViewLoopPads
 	SetupOnOffSetting(settings[RuntimeFeatureSettingType::EnableGridViewLoopPads],
 	                  STRING_FOR_COMMUNITY_FEATURE_GRID_VIEW_LOOP_PADS, "enableGridViewLoopPads",

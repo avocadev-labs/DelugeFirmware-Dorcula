@@ -71,6 +71,7 @@
 #include "processing/stem_export/stem_export.h"
 #include "storage/audio/audio_file_manager.h"
 #include "storage/flash_storage.h"
+#include "storage/resume_position.h"
 #include "storage/storage_manager.h"
 #include "timers_interrupts/timers_interrupts.h"
 #include "util/cfunctions.h"
@@ -338,6 +339,8 @@ void PlaybackHandler::setupPlaybackUsingInternalClock(int32_t buttonPressLatency
 	// here we will figure out if we should start playback from the current screen or arrangement pad pressed
 	bool startFromCurrentScreen = false;
 	bool isArrangementPadPressed = false;
+	// newPos is the position kept from before the song was last closed (resume_position.h)
+	bool resumingKeptPosition = false;
 
 	// if we're restarting playback from beginning, do that
 	if (!restartingPlaybackAtBeginning) {
@@ -405,6 +408,12 @@ void PlaybackHandler::setupPlaybackUsingInternalClock(int32_t buttonPressLatency
 	else if (startFromCurrentScreen) {
 		newPos = currentSong->xScroll[navSys];
 	}
+	// or, the first time PLAY is pressed in a song opened again, carry on from where it was last playing. Not with
+	// RECORD on: that would record from the middle of the song
+	else if (!restartingPlayback && recording == RecordingMode::OFF
+	         && deluge::resume_position::takeResumePosition(currentPlaybackMode == &arrangement, &newPos)) {
+		resumingKeptPosition = true;
+	}
 
 	// See if we're gonna do a tempoless record
 	bool doingTempolessRecord = currentPlaybackMode->wantsToDoTempolessRecord(newPos);
@@ -452,7 +461,8 @@ void PlaybackHandler::setupPlaybackUsingInternalClock(int32_t buttonPressLatency
 	// reads from this.
 	nextTimerTickScheduled = 0;
 
-	setupPlayback(newPlaybackState, newPos, true, true, buttonPressLatency);
+	// A kept position is already a place in the arrangement, not one inside the clip instance being looked at
+	setupPlayback(newPlaybackState, newPos, true, !resumingKeptPosition, buttonPressLatency);
 
 	// Set this *after* calling setupPlayback, which will call the audio routine before we do the first tick
 	timeNextTimerTickBig = (uint64_t)AudioEngine::audioSampleTimer << 32;
@@ -515,6 +525,7 @@ void PlaybackHandler::setupPlayback(int32_t newPlaybackState, int32_t playFromPo
 	if (shouldShiftAccordingToClipInstance && currentPlaybackMode == &arrangement && rootUIIsClipMinderScreen()) {
 		playFromPos += currentSong->lastClipInstanceEnteredStartPos;
 	}
+	deluge::resume_position::playbackStarted(playFromPos);
 
 	ignoringMidiClockInput = false;
 	stopOutputRecordingAtLoopEnd = false;
@@ -583,6 +594,9 @@ void PlaybackHandler::setupPlayback(int32_t newPlaybackState, int32_t playFromPo
 }
 
 void PlaybackHandler::endPlayback() {
+	// While the position can still be read
+	deluge::resume_position::playbackEnding();
+
 	if (isInternalClockActive() && currentlySendingMIDIOutputClocks()) {
 		midiEngine.sendStop(this);
 	}
@@ -1526,6 +1540,9 @@ void PlaybackHandler::doSongSwap(bool preservePlayPosition) {
 			// Set it so the tick which we're gonna do right now, at the start of the new song, has 0 increment
 			swungTicksTilNextEvent = 0;
 		}
+
+		// The new song's clips start from 0, or from the song ticks they were just synced to
+		deluge::resume_position::playbackStarted(0);
 
 		// A live song swap bypasses setupPlayback(). Reset the incoming song's
 		// synced LFO state after establishing its clock position, before starting clips.
@@ -3167,6 +3184,7 @@ void PlaybackHandler::switchToSession() {
 
 	session.setupPlayback();
 	stopOutputRecordingAtLoopEnd = false;
+	deluge::resume_position::sessionRestarted();
 
 	if (getCurrentUI() == &sessionView) {
 		PadLEDs::reassessGreyout();
