@@ -499,10 +499,23 @@ void loadStartupSong(StartupSongMode startupSongMode) {
 		return;
 	}
 }
+
+/// The startup mode lives in internal flash, which only the Deluge's own menu can reach. A marker file left on the
+/// card selects Instant resume once, so a card prepared on a computer can switch it on. The marker is removed
+/// straight away, leaving the menu in charge from then on.
+void applyInstantResumeRequestFromCard() {
+	if (!StorageManager::fileExists(kInstantResumeRequestPath)) {
+		return;
+	}
+	FlashStorage::defaultStartupSongMode = StartupSongMode::INSTANT_RESUME;
+	FlashStorage::writeSettings();
+	f_unlink(kInstantResumeRequestPath);
+}
 } // namespace
 
 /// Can only happen after settings, which includes default settings, have been read
 void setupStartupSong() {
+	applyInstantResumeRequestFromCard();
 	auto startupSongMode = FlashStorage::defaultStartupSongMode;
 	if (startupSongMode == StartupSongMode::INSTANT_RESUME) {
 		if (deluge::instant_resume::restoreSession()) {

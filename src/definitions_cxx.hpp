@@ -102,6 +102,8 @@ constexpr int32_t kDefaultClipLength = 96; // You'll want to <<displayWidthMagni
 constexpr int32_t kDefaultArrangerZoom = (kDefaultClipLength >> 1);
 // Where a new song looks first for the preset its first clip opens on.
 constexpr char const* kNewSongPresetFolder = "SYNTHS/Bass";
+// A file at this path asks the next power-on to select Instant resume as the startup mode.
+constexpr char const* kInstantResumeRequestPath = "SETTINGS/INSTANT_RESUME";
 
 constexpr int32_t kMinLedBrightness = 1;
 constexpr int32_t kMaxLedBrightness = 25;
