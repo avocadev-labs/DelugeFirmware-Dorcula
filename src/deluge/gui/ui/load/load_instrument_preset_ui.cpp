@@ -1511,13 +1511,11 @@ emptyFileItemsAndReturn:
 	// Now that we've deleted duplicates etc...
 	if (!fileItems.getNumElements()) {
 reachedEnd:
-		// If we've reached one end, try going again from the far other end - of the neighbouring folder, for a synth
-		// filed in one of the SYNTHS subfolders.
+		// If we've reached one end, try going again from the far other end - of the neighbouring folder, for a preset
+		// filed in one of the SYNTHS or KITS subfolders.
 		if (!oldNameString.isEmpty()) {
 			oldNameString.clear();
-			if (outputType == OutputType::SYNTH) {
-				stepIntoNeighbourFolder(offset);
-			}
+			stepIntoNeighbourFolder(offset);
 			goto readAgainWithSameOffset;
 		}
 		else {
@@ -1572,7 +1570,7 @@ moveAgain:
 		}
 		else { // Wrap to end
 			wrapped += 1;
-			if ((outputType == OutputType::SYNTH && stepIntoNeighbourFolder(offset)) || numFileItemsDeletedAtEnd) {
+			if (stepIntoNeighbourFolder(offset) || numFileItemsDeletedAtEnd) {
 searchFromOneEnd:
 				oldNameString.clear();
 				D_PRINTLN("reloading and wrap");
@@ -1591,7 +1589,7 @@ searchFromOneEnd:
 		}
 		else { // Wrap to start
 			wrapped += 1;
-			if ((outputType == OutputType::SYNTH && stepIntoNeighbourFolder(offset)) || numFileItemsDeletedAtStart) {
+			if (stepIntoNeighbourFolder(offset) || numFileItemsDeletedAtStart) {
 				goto searchFromOneEnd;
 			}
 			else {

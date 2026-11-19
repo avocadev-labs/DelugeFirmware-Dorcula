@@ -24,8 +24,8 @@
 
 namespace deluge::gui::browser {
 
-/// The only top folder whose subfolders the select encoder scrolls across.
-inline constexpr char const* kFolderScrollTopFolder = "SYNTHS";
+/// The top folders whose subfolders the select encoder scrolls across.
+inline constexpr char const* kFolderScrollTopFolders[] = {"SYNTHS", "KITS"};
 
 /// @brief Whether a folder sits directly inside a top folder.
 ///
@@ -41,6 +41,21 @@ inline bool isDirectSubfolderOf(char const* dirPath, char const* topFolder) {
 	}
 	char const* folderName = dirPath + topLength + 1;
 	return *folderName != '\0' && std::strchr(folderName, '/') == nullptr;
+}
+
+/// @brief The top folder whose subfolders scrolling carries across from a given folder.
+///
+///   "SYNTHS/Bass" -> "SYNTHS"   "KITS/Artists" -> "KITS"   "SYNTHS" -> nullptr   "SAMPLES/Drums" -> nullptr
+///
+/// @param dirPath The folder as the card names it, without a trailing slash.
+/// @return The top folder's name, or nullptr when scrolling stays inside @p dirPath.
+inline char const* folderScrollTopFolder(char const* dirPath) {
+	for (char const* topFolder : kFolderScrollTopFolders) {
+		if (isDirectSubfolderOf(dirPath, topFolder)) {
+			return topFolder;
+		}
+	}
+	return nullptr;
 }
 
 /// @brief Finds the folder that follows (or precedes) the current one in browser order, from names fed in any order.

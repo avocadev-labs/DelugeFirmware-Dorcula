@@ -1840,7 +1840,8 @@ static bool folderHoldsPresets(char const* dirPath) {
 bool Browser::stepIntoNeighbourFolder(int32_t direction) {
 	using namespace deluge::gui::browser;
 
-	if (!isDirectSubfolderOf(currentDir.get(), kFolderScrollTopFolder)) {
+	char const* topFolder = folderScrollTopFolder(currentDir.get());
+	if (topFolder == nullptr) {
 		return false;
 	}
 
@@ -1856,7 +1857,7 @@ bool Browser::stepIntoNeighbourFolder(int32_t direction) {
 	// Folders without presets are passed over; the pass ends on coming back round to where it started.
 	while (true) {
 		NeighbourFolderPicker picker(folderName.get(), direction);
-		if (considerSubfolders(kFolderScrollTopFolder, picker) != Error::NONE) {
+		if (considerSubfolders(topFolder, picker) != Error::NONE) {
 			break;
 		}
 		char const* neighbour = picker.get();
@@ -1864,7 +1865,7 @@ bool Browser::stepIntoNeighbourFolder(int32_t direction) {
 			break;
 		}
 
-		if (folderName.set(neighbour) != Error::NONE || currentDir.set(kFolderScrollTopFolder) != Error::NONE
+		if (folderName.set(neighbour) != Error::NONE || currentDir.set(topFolder) != Error::NONE
 		    || currentDir.concatenate("/") != Error::NONE || currentDir.concatenate(&folderName) != Error::NONE) {
 			break;
 		}

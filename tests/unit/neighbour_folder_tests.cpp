@@ -1,6 +1,7 @@
 #include "CppUTest/TestHarness.h"
 #include "gui/ui/browser/neighbour_folder.h"
 
+using deluge::gui::browser::folderScrollTopFolder;
 using deluge::gui::browser::isDirectSubfolderOf;
 using deluge::gui::browser::NeighbourFolderPicker;
 
@@ -49,6 +50,14 @@ TEST(NeighbourFolder, onlyFolderHasNoNeighbour) {
 TEST(NeighbourFolder, directSubfolderOfTopFolder) {
 	CHECK_TRUE(isDirectSubfolderOf("SYNTHS/Bass", "SYNTHS"));
 	CHECK_TRUE(isDirectSubfolderOf("synths/Bass", "SYNTHS"));
+}
+
+TEST(NeighbourFolder, scrollingCrossesSynthAndKitFoldersOnly) {
+	STRCMP_EQUAL("SYNTHS", folderScrollTopFolder("SYNTHS/Bass"));
+	STRCMP_EQUAL("KITS", folderScrollTopFolder("KITS/Drum Machines"));
+	POINTERS_EQUAL(nullptr, folderScrollTopFolder("KITS"));
+	POINTERS_EQUAL(nullptr, folderScrollTopFolder("SAMPLES/Drums"));
+	POINTERS_EQUAL(nullptr, folderScrollTopFolder("SONGS/Live"));
 }
 
 TEST(NeighbourFolder, topFolderNestedAndOtherFoldersAreNot) {
