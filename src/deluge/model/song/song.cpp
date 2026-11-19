@@ -415,13 +415,20 @@ bool Song::ensureAtLeastOneSessionClip() {
 		goto couldntLoad;
 	}
 
-	error = Browser::currentDir.set("SYNTHS");
-	if (error != Error::NONE) {
-		goto couldntLoad;
-	}
+	// A new song opens on a bass sound when the card files its synths by category. Searching all of SYNTHS would
+	// open on whichever folder comes first by name, and stays the fallback for cards without that folder.
+	for (char const* startFolder : {kNewSongPresetFolder, "SYNTHS"}) {
+		error = Browser::currentDir.set(startFolder);
+		if (error != Error::NONE) {
+			goto couldntLoad;
+		}
 
-	result = loadInstrumentPresetUI.findAnUnlaunchedPresetIncludingWithinSubfolders(nullptr, OutputType::SYNTH,
-	                                                                                Availability::ANY);
+		result = loadInstrumentPresetUI.findAnUnlaunchedPresetIncludingWithinSubfolders(nullptr, OutputType::SYNTH,
+		                                                                                Availability::ANY);
+		if (result) {
+			break;
+		}
+	}
 	if (result) {
 		String newPresetName;
 		result.value()->getFilenameWithoutExtension(&newPresetName);
