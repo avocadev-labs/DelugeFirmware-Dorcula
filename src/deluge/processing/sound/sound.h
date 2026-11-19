@@ -265,8 +265,6 @@ public:
 	bool hasCutModeSamples(ParamManagerForTimeline* paramManager);
 	bool allowsVeryLateNoteStart(InstrumentClip* clip, ParamManagerForTimeline* paramManager);
 	void fastReleaseAllVoices(ModelStackWithSoundFlags* modelStack);
-	/// Ends a gated note on a sound that ignores note-off (one-shot sample): its voices go to their release.
-	void closeGateOnOneShotVoices(ModelStackWithSoundFlags* modelStack);
 	void recalculatePatchingToParam(uint8_t p, ParamManagerForTimeline* paramManager);
 	void doneReadingFromFile();
 	virtual void setupPatchingForAllParamManagers(Song* song) {}

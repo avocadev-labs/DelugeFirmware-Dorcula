@@ -19,6 +19,9 @@
 #include "storage/storage_manager.h"
 #include "util/functions.h"
 
+Note::Note() {
+}
+
 /*
 
 void Note::writeToFile(Serializer &writer) {

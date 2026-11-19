@@ -568,7 +568,7 @@ makeInactive: // Frequency too high to render! (Higher than 22.05kHz)
 	}
 }
 
-void Voice::noteOff(ModelStackWithSoundFlags* modelStack, bool allowReleaseStage, bool evenIfNoNoteTails) {
+void Voice::noteOff(ModelStackWithSoundFlags* modelStack, bool allowReleaseStage) {
 
 	for (int32_t s = 0; s < kNumSources; s++) {
 		guides[s].noteOffReceived = true;
@@ -578,7 +578,7 @@ void Voice::noteOff(ModelStackWithSoundFlags* modelStack, bool allowReleaseStage
 	Sound& sound = *static_cast<Sound*>(modelStack->modControllable);
 
 	// Only do it if note-offs are meant to be processed for this sound. Otherwise ignore it.
-	if (evenIfNoNoteTails || sound.allowNoteTails(modelStack, true)) {
+	if (sound.allowNoteTails(modelStack, true)) {
 
 		// If no release-stage, we'll stop as soon as we can
 		if (!allowReleaseStage || !hasReleaseStage()) {

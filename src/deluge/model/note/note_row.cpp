@@ -136,7 +136,7 @@ Error NoteRow::beenCloned(ModelStackWithNoteRow* modelStack, bool shouldFlattenR
 						newNote->setLength(oldNote->getLength());
 						newNote->setProbability(oldNote->getProbability());
 						newNote->setVelocity(oldNote->getVelocity());
-						newNote->setLiftAndGate(oldNote->getLiftAndGate());
+						newNote->setLift(oldNote->getLift());
 						newNote->setIterance(oldNote->getIterance());
 						newNote->setFill(oldNote->getFill());
 					}
@@ -153,7 +153,7 @@ Error NoteRow::beenCloned(ModelStackWithNoteRow* modelStack, bool shouldFlattenR
 					newNote->setLength(oldNote->getLength());
 					newNote->setProbability(oldNote->getProbability());
 					newNote->setVelocity(oldNote->getVelocity());
-					newNote->setLiftAndGate(oldNote->getLiftAndGate());
+					newNote->setLift(oldNote->getLift());
 					newNote->setIterance(oldNote->getIterance());
 					newNote->setFill(oldNote->getFill());
 				}
@@ -181,7 +181,7 @@ Error NoteRow::beenCloned(ModelStackWithNoteRow* modelStack, bool shouldFlattenR
 					newNote->setLength(1);
 					newNote->setProbability(oldNote->getProbability());
 					newNote->setVelocity(oldNote->getVelocity());
-					newNote->setLiftAndGate(oldNote->getLiftAndGate());
+					newNote->setLift(oldNote->getLift());
 					newNote->setIterance(oldNote->getIterance());
 					newNote->setFill(oldNote->getFill());
 				}
@@ -487,7 +487,7 @@ addNewNote:
 		if (noteEnd > squareStart) {
 
 			// We have a tail! But if tails aren't allowed, cut it off and make a new note here instead
-			if (!allowNoteTails && !note->isGated()) {
+			if (!allowNoteTails) {
 				if (action) {
 					action->recordNoteArrayChangeIfNotAlreadySnapshotted(
 					    (InstrumentClip*)modelStack->getTimelineCounter(), modelStack->noteRowId, &notes, false);
@@ -844,13 +844,8 @@ int32_t NoteRow::attemptNoteAddReversed(ModelStackWithNoteRow* modelStack, int32
 	return distanceToNextNote;
 }
 
-bool NoteRow::noteAtPosIsGated(int32_t pos) {
-	Note* note = notes.getElement(notes.search(pos, GREATER_OR_EQUAL));
-	return note && note->pos == pos && note->isGated();
-}
-
 Error NoteRow::clearArea(int32_t areaStart, int32_t areaWidth, ModelStackWithNoteRow* modelStack, Action* action,
-                         uint32_t wrapEditLevel, bool actuallyExtendNoteAtStartOfArea, bool gateExtendedNote) {
+                         uint32_t wrapEditLevel, bool actuallyExtendNoteAtStartOfArea) {
 
 	// If no Notes, nothing to do.
 	if (!notes.getNumElements()) {
@@ -933,9 +928,6 @@ Error NoteRow::clearArea(int32_t areaStart, int32_t areaWidth, ModelStackWithNot
 				// If the Note does actually begin right at the area-start, make it the full area length
 				if (destNote->pos == areaBeginPosThisScreen) {
 					destNote->setLength(areaWidth);
-					if (gateExtendedNote) {
-						destNote->setGated(true);
-					}
 				}
 
 				// Or if it started earlier, then we'll flag everything to do with this area, including any clearing
@@ -1989,7 +1981,7 @@ void NoteRow::renderRow(TimelineView* editorScreen, RGB rowColour, RGB rowTailCo
 				if (wrapping) {
 					noteEnd -= effectiveRowLength;
 				}
-				if (noteEnd > squareStartPos && (allowNoteTails || note->isGated())) {
+				if (noteEnd > squareStartPos && allowNoteTails) {
 					drewNote = true;
 					pixel = rowTailColour;
 					if (occupancyMask) {
@@ -2635,22 +2627,12 @@ storePendingNoteOn:
 			}
 
 			drum->kit->noteOffPreKitArp(modelStackWithThreeMainThings, drum, lift);
-
-			// A sound that ignores note-off (one-shot sample) still has to stop when a gated note reaches its end.
-			// Only then: any other stop (mute, playback stop) lets a one-shot ring out as it always has.
-			if (thisNote && thisNote->isGated() && drum->type == DrumType::SOUND) {
-				ModelStackWithSoundFlags* modelStackWithSoundFlags = modelStackWithThreeMainThings->addSoundFlags();
-				if (!drum->allowNoteTails(modelStackWithSoundFlags)) {
-					((SoundDrum*)drum)->closeGateOnOneShotVoices(modelStackWithSoundFlags);
-				}
-			}
 		}
 	}
 
 	// And for all cases of a note-on, remember that that's what's happening, for later.
 	if (on) {
-		// A gated note needs its note-off even on a row without note tails.
-		if (clip->allowNoteTails(modelStack) || (thisNote && thisNote->isGated())) {
+		if (clip->allowNoteTails(modelStack)) {
 			sequenced = true;
 		}
 	}
@@ -2918,7 +2900,7 @@ bool NoteRow::generateRepeats(ModelStackWithNoteRow* modelStack, uint32_t oldLoo
 					newNote->setLength(newLength);
 					newNote->setProbability(oldNote->getProbability());
 					newNote->setVelocity(oldNote->getVelocity());
-					newNote->setLiftAndGate(oldNote->getLiftAndGate());
+					newNote->setLift(oldNote->getLift());
 					newNote->setIterance(oldNote->getIterance());
 					newNote->setFill(oldNote->getFill());
 
@@ -2968,7 +2950,7 @@ bool NoteRow::generateRepeats(ModelStackWithNoteRow* modelStack, uint32_t oldLoo
 					newNote->setLength(1);
 					newNote->setProbability(oldNote->getProbability());
 					newNote->setVelocity(oldNote->getVelocity());
-					newNote->setLiftAndGate(oldNote->getLiftAndGate());
+					newNote->setLift(oldNote->getLift());
 					newNote->setIterance(oldNote->getIterance());
 					newNote->setFill(oldNote->getFill());
 
@@ -3424,13 +3406,19 @@ doReadNoteData:
 					fill = hexToIntFixedLength(&hexChars[26], 2);
 					iterance = Iterance::fromInt(hexToIntFixedLength(&hexChars[22], 4));
 					probability = hexToIntFixedLength(&hexChars[20], 2);
-					lift = Note::liftAndGateFromFile(hexToIntFixedLength(&hexChars[18], 2), kDefaultLiftValue);
+					lift = hexToIntFixedLength(&hexChars[18], 2);
+					if (lift == 0 || lift > 127) {
+						goto useDefaultLift;
+					}
 				}
 				else if (noteHexLength == 26) { // if nightly firmware 1.3 with no custom iterances
 					fill = hexToIntFixedLength(&hexChars[24], 2);
 					iterance = iteranceFromLegacyPresetIndex(hexToIntFixedLength(&hexChars[22], 2));
 					probability = hexToIntFixedLength(&hexChars[20], 2);
-					lift = Note::liftAndGateFromFile(hexToIntFixedLength(&hexChars[18], 2), kDefaultLiftValue);
+					lift = hexToIntFixedLength(&hexChars[18], 2);
+					if (lift == 0 || lift > 127) {
+						goto useDefaultLift;
+					}
 				}
 				else if (noteHexLength == 22) { // If reading lift...
 					probability = hexToIntFixedLength(&hexChars[20], 2);
@@ -3455,7 +3443,10 @@ doReadNoteData:
 						fill = FillMode::OFF;
 						iterance = kDefaultIteranceValue; // iterance off
 					}
-					lift = Note::liftAndGateFromFile(hexToIntFixedLength(&hexChars[18], 2), kDefaultLiftValue);
+					lift = hexToIntFixedLength(&hexChars[18], 2);
+					if (lift == 0 || lift > 127) {
+						goto useDefaultLift;
+					}
 				}
 				else { // Or if no lift here to read
 					probability = hexToIntFixedLength(&hexChars[18], 2);
@@ -3517,7 +3508,7 @@ useDefaultLift:
 				Note* newNote = notes.getElement(i);
 				newNote->setLength(length);
 				newNote->setVelocity(velocity);
-				newNote->setLiftAndGate(lift);
+				newNote->setLift(lift);
 				newNote->setProbability(probability);
 				newNote->setIterance(iterance);
 				newNote->setFill(fill);
@@ -3613,7 +3604,7 @@ void NoteRow::writeToFile(Serializer& writer, int32_t drumIndex, InstrumentClip*
 			intToHex(thisNote->getVelocity(), buffer, 2);
 			writer.write(buffer);
 
-			intToHex(thisNote->getLiftAndGate(), buffer, 2);
+			intToHex(thisNote->getLift(), buffer, 2);
 			writer.write(buffer);
 
 			intToHex(thisNote->getProbability(), buffer, 2);
@@ -4224,7 +4215,7 @@ Error NoteRow::appendNoteRow(ModelStackWithNoteRow* thisModelStack, ModelStackWi
 				newNote->setLength(newLength);
 				newNote->setProbability(oldNote->getProbability());
 				newNote->setVelocity(oldNote->getVelocity());
-				newNote->setLiftAndGate(oldNote->getLiftAndGate());
+				newNote->setLift(oldNote->getLift());
 				newNote->setIterance(oldNote->getIterance());
 				newNote->setFill(oldNote->getFill());
 			}
@@ -4254,7 +4245,7 @@ Error NoteRow::appendNoteRow(ModelStackWithNoteRow* thisModelStack, ModelStackWi
 				newNote->setLength(1);
 				newNote->setProbability(oldNote->getProbability());
 				newNote->setVelocity(oldNote->getVelocity());
-				newNote->setLiftAndGate(oldNote->getLiftAndGate());
+				newNote->setLift(oldNote->getLift());
 				newNote->setIterance(oldNote->getIterance());
 				newNote->setFill(oldNote->getFill());
 			}
@@ -4270,7 +4261,7 @@ Error NoteRow::appendNoteRow(ModelStackWithNoteRow* thisModelStack, ModelStackWi
 			newNote->pos = oldNote->pos + offset;
 			newNote->length = oldNote->length;
 			newNote->velocity = oldNote->velocity;
-			newNote->setLiftAndGate(oldNote->getLiftAndGate());
+			newNote->setLift(oldNote->getLift());
 			newNote->probability = oldNote->probability;
 			newNote->iterance = oldNote->iterance;
 			newNote->fill = oldNote->fill;

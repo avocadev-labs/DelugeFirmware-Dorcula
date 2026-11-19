@@ -1262,7 +1262,7 @@ ramError:
 						intToHex(newNote->getVelocity(), buffer, 2);
 						writer->write(buffer);
 
-						intToHex(newNote->getLiftAndGate(), buffer, 2);
+						intToHex(newNote->getLift(), buffer, 2);
 						writer->write(buffer);
 
 						intToHex(newNote->getProbability(), buffer, 2);
@@ -1684,8 +1684,10 @@ ramError:
 								fill = hexToIntFixedLength(&hexChars[26], 2);
 								iterance = Iterance::fromInt(hexToIntFixedLength(&hexChars[22], 4));
 								probability = hexToIntFixedLength(&hexChars[20], 2);
-								lift =
-								    Note::liftAndGateFromFile(hexToIntFixedLength(&hexChars[18], 2), kDefaultLiftValue);
+								lift = hexToIntFixedLength(&hexChars[18], 2);
+								if (lift == 0 || lift > 127) {
+									lift = kDefaultLiftValue;
+								}
 
 								newNote->pos = pos;
 								newNote->length = length;
@@ -2367,8 +2369,7 @@ void InstrumentClipView::editPadAction(bool state, uint8_t yDisplay, uint8_t xDi
 		if (!(getCurrentUI() == &soundEditor && soundEditor.inNoteEditor())
 		    && numEditPadPressesPerNoteRowOnScreen[yDisplay] == 1
 		    && (int32_t)(timeLastEditPadPress + 80 * 44 - AudioEngine::audioSampleTimer) < 0
-		    && (instrument->type == OutputType::KIT || clip->allowNoteTails(modelStackWithNoteRow))
-		    && getEditPadPressXDisplayOnScreen(yDisplay) < xDisplay) {
+		    && clip->allowNoteTails(modelStackWithNoteRow) && getEditPadPressXDisplayOnScreen(yDisplay) < xDisplay) {
 
 			// Find that original press
 			int32_t i;
@@ -2400,13 +2401,6 @@ void InstrumentClipView::editPadAction(bool state, uint8_t yDisplay, uint8_t xDi
 					oldLength = editPadPresses[i].intendedLength;
 					noteStartPos = editPadPresses[i].intendedPos;
 					haveNote = true;
-				}
-
-				// On a row without note tails (e.g. a one-shot sample), an ungated trigger's stored length was never
-				// shown or heard, so the new length is measured from the trigger alone.
-				if (haveNote && !clip->allowNoteTails(modelStackWithNoteRow)
-				    && !noteRow->noteAtPosIsGated(noteStartPos)) {
-					oldLength = 0;
 				}
 
 				if (haveNote) {
@@ -2447,9 +2441,8 @@ void InstrumentClipView::editPadAction(bool state, uint8_t yDisplay, uint8_t xDi
 						areaWidth = oldLength - newLength;
 					}
 
-					// In a kit, a length set this way is a gate that even one-shot rows obey.
 					noteRow->clearArea(areaStart, areaWidth, modelStackWithNoteRow, action, clip->getWrapEditLevel(),
-					                   actuallyExtendNoteAtStartOfArea, instrument->type == OutputType::KIT);
+					                   actuallyExtendNoteAtStartOfArea);
 
 					if (!editPadPresses[i].isBlurredSquare) {
 						editPadPresses[i].intendedLength = newLength;

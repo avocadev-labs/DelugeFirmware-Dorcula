@@ -4764,14 +4764,6 @@ void Sound::fastReleaseAllVoices(ModelStackWithSoundFlags* modelStack) {
 	}
 }
 
-void Sound::closeGateOnOneShotVoices(ModelStackWithSoundFlags* modelStack) {
-	for (const ActiveVoice& voice : voices_) {
-		if (voice->envelopes[0].state < EnvelopeStage::RELEASE) {
-			voice->noteOff(modelStack, true, true);
-		}
-	}
-}
-
 void Sound::prepareForHibernation() {
 	wontBeRenderedForAWhile();
 	detachSourcesFromAudioFiles();

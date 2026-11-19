@@ -104,7 +104,6 @@ add_executable(UnitTests
         fast_pythag_tests.cpp
         tick_interpolation_tests.cpp
         usb_song_report_tests.cpp
-        note_gate_tests.cpp
 )
 add_test(NAME UnitTests
         COMMAND UnitTests)

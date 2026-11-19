@@ -23,7 +23,7 @@
 
 class Note : public Positionable {
 public:
-	Note() = default;
+	Note();
 
 	inline void setLength(int32_t newLength) { length = newLength; }
 
@@ -33,27 +33,9 @@ public:
 
 	inline int32_t getVelocity() { return velocity; }
 
-	/// Sets the note-off velocity. Overwrites the whole byte, so it also clears the gate flag: new notes are made
-	/// in uninitialised memory and must start ungated.
 	inline void setLift(int32_t newLift) { lift = newLift; }
 
-	inline int32_t getLift() { return lift & kLiftVelocityMask; }
-
-	/// A gated note's length is an explicit gate: even a kit row that ignores note-off (one-shot sample) stops
-	/// sounding when the note ends.
-	inline bool isGated() { return (lift & kGateFlag) != 0; }
-
-	inline void setGated(bool gated) { lift = gated ? (lift | kGateFlag) : (lift & kLiftVelocityMask); }
-
-	/// Lift and gate flag together, exactly as stored in song files - for copying or saving a note.
-	inline uint8_t getLiftAndGate() { return lift; }
-
-	inline void setLiftAndGate(uint8_t liftAndGate) { lift = liftAndGate; }
-
-	/// The lift-and-gate byte as read from a file, with a missing lift velocity replaced by defaultLift.
-	static constexpr uint8_t liftAndGateFromFile(uint8_t fileByte, uint8_t defaultLift) {
-		return (fileByte & kLiftVelocityMask) ? fileByte : ((fileByte & kGateFlag) | defaultLift);
-	}
+	inline int32_t getLift() { return lift; }
 
 	inline void setProbability(int32_t newProbability) { probability = newProbability; }
 
@@ -75,11 +57,8 @@ public:
 	uint8_t probability;
 	Iterance iterance;
 	uint8_t fill;
-	/// Lift is noteOff velocity (low 7 bits). The top bit is the gate flag - see isGated().
+	/// Lift is noteOff velocity.
 	uint8_t lift;
-
-	static constexpr uint8_t kGateFlag = 0x80;
-	static constexpr uint8_t kLiftVelocityMask = 0x7F;
 
 	// Understanding the probability field: the first bit says whether it's based on a previous one.
 	// So take the rightmost 7 bits. If that's greater than kNumProbabilityValues (20),
