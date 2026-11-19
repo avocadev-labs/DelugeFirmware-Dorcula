@@ -100,7 +100,10 @@ void InstrumentClipMinder::selectEncoderAction(int32_t offset) {
 			drawMIDIControlNumber(newCC, automationExists);
 		}
 	}
-	else {
+	// A bumped SELECT would swap the preset and wipe the undo history, so presets only change with SHIFT held
+	else if (Buttons::isShiftButtonPressed()) {
+		// A quick SHIFT + turn must not leave shift stuck on release
+		Buttons::ignoreCurrentShiftForSticky();
 		view.navigateThroughPresetsForInstrumentClip(offset, modelStack);
 	}
 }
