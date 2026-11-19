@@ -218,6 +218,8 @@ public:
 	bool isSourceActiveCurrently(int32_t s, ParamManagerForTimeline* paramManager);
 	bool isSourceActiveEverDisregardingMissingSample(int32_t s, ParamManager* paramManager);
 	bool isSourceActiveEver(int32_t s, ParamManager* paramManager);
+	/// Whether any oscillator in use plays a sample - true even while that sample's file is missing.
+	bool hasSampleSource(ParamManager* paramManager);
 	bool isNoiseActiveEver(ParamManagerForTimeline* paramManager);
 	void noteOn(ModelStackWithThreeMainThings* modelStack, ArpeggiatorBase* arpeggiator, int32_t noteCode,
 	            int16_t const* mpeValues, uint32_t sampleSyncLength = 0, int32_t ticksLate = 0,

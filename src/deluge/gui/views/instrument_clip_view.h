@@ -225,6 +225,16 @@ public:
 	bool createNewInstrument(OutputType instrumentType, bool is_fm = false);
 	bool changeOutputType(OutputType newOutputType);
 	Sound* getSoundForNoteRow(NoteRow* noteRow, ParamManagerForTimeline** getParamManager);
+	/// The length a pad press gives a new note in this row: one square, or longer to fit a synced, cut or looping
+	/// sample. sampleIsTimeSynced reports the time-synced case, where the caller may also resize the clip.
+	uint32_t getNewNoteLength(Sound* sound, ParamManagerForTimeline* paramManager, uint8_t yDisplay,
+	                          uint32_t squareWidth, int32_t effectiveLength, bool* sampleIsTimeSynced);
+	/// Gives every square from xFirst to xLast in this kit row its own trigger of the row's normal length.
+	/// Squares where a note already starts are left alone.
+	void fillSquaresWithTriggers(ModelStackWithNoteRow* modelStack, Sound* sound, ParamManagerForTimeline* paramManager,
+	                             uint8_t yDisplay, int32_t xFirst, int32_t xLast);
+	/// Deletes every note that starts in the squares from xFirst to xLast of this row.
+	void clearSquares(ModelStackWithNoteRow* modelStack, int32_t xFirst, int32_t xLast);
 	void someAuditioningHasEnded(bool recalculateLastAuditionedNoteOnScreen);
 	bool getAffectEntire() override;
 	void checkIfAllEditPadPressesEnded(bool mayRenderSidebar = true);

@@ -2365,11 +2365,47 @@ void InstrumentClipView::editPadAction(bool state, uint8_t yDisplay, uint8_t xDi
 			paramManager = &noteRow->paramManager;
 		}
 
-		// If this is a note-length-edit press...and you're not in the note editor
-		if (!(getCurrentUI() == &soundEditor && soundEditor.inNoteEditor())
-		    && numEditPadPressesPerNoteRowOnScreen[yDisplay] == 1
-		    && (int32_t)(timeLastEditPadPress + 80 * 44 - AudioEngine::audioSampleTimer) < 0
-		    && clip->allowNoteTails(modelStackWithNoteRow) && getEditPadPressXDisplayOnScreen(yDisplay) < xDisplay) {
+		// A second press, right of a pad already held on this row...and you're not in the note editor
+		bool pressedRightOfHeldPad = !(getCurrentUI() == &soundEditor && soundEditor.inNoteEditor())
+		                             && numEditPadPressesPerNoteRowOnScreen[yDisplay] == 1
+		                             && (int32_t)(timeLastEditPadPress + 80 * 44 - AudioEngine::audioSampleTimer) < 0
+		                             && getEditPadPressXDisplayOnScreen(yDisplay) < xDisplay;
+
+		Sound* sampleRowSound = nullptr;
+		if (pressedRightOfHeldPad && instrument->type == OutputType::KIT && noteRow->drum
+		    && noteRow->drum->type == DrumType::SOUND && ((SoundDrum*)noteRow->drum)->hasSampleSource(paramManager)) {
+			sampleRowSound = (SoundDrum*)noteRow->drum;
+		}
+
+		// On a kit's sample row, that acts on every step after the held pad, up to and including the pressed one.
+		// Like any pad press, it deletes if the pressed step has a trigger, and otherwise adds.
+		if (sampleRowSound) {
+			int32_t xFirst = getEditPadPressXDisplayOnScreen(yDisplay) + 1;
+			Note* lastNoteBeforeSquareEnd =
+			    noteRow->notes.getElement(noteRow->notes.search(squareStart + squareWidth, LESS));
+			if (lastNoteBeforeSquareEnd && lastNoteBeforeSquareEnd->pos >= (int32_t)squareStart) {
+				clearSquares(modelStackWithNoteRow, xFirst, xDisplay);
+			}
+			else {
+				fillSquaresWithTriggers(modelStackWithNoteRow, sampleRowSound, paramManager, yDisplay, xFirst,
+				                        xDisplay);
+			}
+
+			// The held trigger stays when its pad is released
+			for (int32_t i = 0; i < kEditPadPressBufferSize; i++) {
+				if (editPadPresses[i].isActive && editPadPresses[i].yDisplay == yDisplay) {
+					editPadPresses[i].deleteOnDepress = false;
+				}
+			}
+			if (rootUI == this) {
+				uiNeedsRendering(this, 1 << yDisplay, 0);
+			}
+			setSelectedDrum(noteRow->drum);
+			noteRow->getRowSquareInfo(effectiveLength, gridSquareInfo[yDisplay]);
+		}
+
+		// Anywhere else notes can have tails, it's a note-length-edit press
+		else if (pressedRightOfHeldPad && clip->allowNoteTails(modelStackWithNoteRow)) {
 
 			// Find that original press
 			int32_t i;
@@ -2481,71 +2517,24 @@ void InstrumentClipView::editPadAction(bool state, uint8_t yDisplay, uint8_t xDi
 
 				Action* action = actionLogger.getNewAction(ActionType::NOTE_EDIT, ActionAddition::ALLOWED);
 
-				uint32_t desiredNoteLength = squareWidth;
-				if (sound) {
+				bool sampleIsTimeSynced;
+				uint32_t desiredNoteLength =
+				    getNewNoteLength(sound, paramManager, yDisplay, squareWidth, effectiveLength, &sampleIsTimeSynced);
 
-					int32_t yNote;
-
-					if (instrument->type == OutputType::KIT) {
-						yNote = 60;
+				// If desired note length too long and no existing notes, extend the Clip (or if the NoteRow has
+				// independent length, do that instead).
+				if (sampleIsTimeSynced && noteRow->hasNoNotes() && !clip->wrapEditing
+				    && desiredNoteLength > effectiveLength) {
+					squareStart = 0;
+					if (noteRow->loopLengthIfIndependent) {
+						noteRow->loopLengthIfIndependent = desiredNoteLength;
 					}
 					else {
-						yNote = getCurrentInstrumentClip()->getYNoteFromYDisplay(yDisplay, currentSong);
+						currentSong->setClipLength(clip, desiredNoteLength, action);
+
+						// Clip length changing may visually change other rows too, so must re-render them all
+						whichRowsToReRender = 0xFFFFFFFF;
 					}
-
-					// If a time-synced sample...
-					uint32_t sampleLength = sound->hasAnyTimeStretchSyncing(paramManager, true, yNote);
-					if (sampleLength) {
-						uint32_t sampleLengthInTicks =
-						    ((uint64_t)sampleLength << 32) / currentSong->timePerTimerTickBig;
-
-						// Previously I was having it always jump to a "square" number, but as James Meharry pointed
-						// out, what if the Clip is deliberately a non-square length?
-						desiredNoteLength = effectiveLength;
-						while (!(desiredNoteLength & 1)) {
-							desiredNoteLength >>= 1;
-						}
-
-						while (desiredNoteLength * 1.41 < sampleLengthInTicks) {
-							desiredNoteLength <<= 1;
-						}
-
-						// If desired note length too long and no existing notes, extend the Clip (or if the NoteRow has
-						// independent length, do that instead).
-						if (noteRow->hasNoNotes() && !clip->wrapEditing && desiredNoteLength > effectiveLength) {
-							squareStart = 0;
-							if (noteRow->loopLengthIfIndependent) {
-								noteRow->loopLengthIfIndependent = desiredNoteLength;
-							}
-							else {
-								currentSong->setClipLength(clip, desiredNoteLength, action);
-
-								// Clip length changing may visually change other rows too, so must re-render them all
-								whichRowsToReRender = 0xFFFFFFFF;
-							}
-						}
-					}
-
-					// Or if general cut-mode samples - but only for kit Clips, not synth
-					else if (instrument->type == OutputType::KIT) {
-						bool anyLooping;
-						sampleLength = sound->hasCutOrLoopModeSamples(paramManager, yNote, &anyLooping);
-						if (sampleLength) {
-
-							// If sample loops, we want to cut out before we get to the loop-point
-							if (anyLooping) {
-								desiredNoteLength = ((uint64_t)sampleLength << 32) / currentSong->timePerTimerTickBig;
-							}
-
-							// Or if sample doesn't loop, we want to extend just past the end point
-							else {
-								desiredNoteLength =
-								    (int32_t)((sampleLength - 2) / currentSong->getTimePerTimerTickFloat()) + 1;
-							}
-						}
-					}
-
-					desiredNoteLength = std::max(desiredNoteLength, squareWidth);
 				}
 
 				uint32_t maxNoteLengthHere = clip->getWrapEditLevel();
@@ -2725,6 +2714,121 @@ void InstrumentClipView::editPadAction(bool state, uint8_t yDisplay, uint8_t xDi
 
 			reassessAuditionStatus(yDisplay);
 		}
+	}
+}
+
+uint32_t InstrumentClipView::getNewNoteLength(Sound* sound, ParamManagerForTimeline* paramManager, uint8_t yDisplay,
+                                              uint32_t squareWidth, int32_t effectiveLength, bool* sampleIsTimeSynced) {
+	*sampleIsTimeSynced = false;
+	if (!sound) {
+		return squareWidth;
+	}
+
+	uint32_t desiredNoteLength = squareWidth;
+	int32_t yNote;
+
+	if (getCurrentOutputType() == OutputType::KIT) {
+		yNote = 60;
+	}
+	else {
+		yNote = getCurrentInstrumentClip()->getYNoteFromYDisplay(yDisplay, currentSong);
+	}
+
+	// If a time-synced sample...
+	uint32_t sampleLength = sound->hasAnyTimeStretchSyncing(paramManager, true, yNote);
+	if (sampleLength) {
+		*sampleIsTimeSynced = true;
+		uint32_t sampleLengthInTicks = ((uint64_t)sampleLength << 32) / currentSong->timePerTimerTickBig;
+
+		// Previously I was having it always jump to a "square" number, but as James Meharry pointed
+		// out, what if the Clip is deliberately a non-square length?
+		desiredNoteLength = effectiveLength;
+		while (!(desiredNoteLength & 1)) {
+			desiredNoteLength >>= 1;
+		}
+
+		while (desiredNoteLength * 1.41 < sampleLengthInTicks) {
+			desiredNoteLength <<= 1;
+		}
+	}
+
+	// Or if general cut-mode samples - but only for kit Clips, not synth
+	else if (getCurrentOutputType() == OutputType::KIT) {
+		bool anyLooping;
+		sampleLength = sound->hasCutOrLoopModeSamples(paramManager, yNote, &anyLooping);
+		if (sampleLength) {
+
+			// If sample loops, we want to cut out before we get to the loop-point
+			if (anyLooping) {
+				desiredNoteLength = ((uint64_t)sampleLength << 32) / currentSong->timePerTimerTickBig;
+			}
+
+			// Or if sample doesn't loop, we want to extend just past the end point
+			else {
+				desiredNoteLength = (int32_t)((sampleLength - 2) / currentSong->getTimePerTimerTickFloat()) + 1;
+			}
+		}
+	}
+
+	return std::max(desiredNoteLength, squareWidth);
+}
+
+void InstrumentClipView::fillSquaresWithTriggers(ModelStackWithNoteRow* modelStack, Sound* sound,
+                                                 ParamManagerForTimeline* paramManager, uint8_t yDisplay,
+                                                 int32_t xFirst, int32_t xLast) {
+	InstrumentClip* clip = getCurrentInstrumentClip();
+	NoteRow* noteRow = modelStack->getNoteRow();
+	int32_t effectiveLength = modelStack->getLoopLength();
+	bool clipCurrentlyPlaying = playbackHandler.isEitherClockActive() && currentSong->isClipActive(clip);
+
+	Action* action = actionLogger.getNewAction(ActionType::NOTE_EDIT, ActionAddition::ALLOWED);
+
+	for (int32_t xDisplay = xFirst; xDisplay <= xLast; xDisplay++) {
+		int32_t squareStart = getPosFromSquare(xDisplay);
+		if (!isSquareDefined(xDisplay) || squareStart >= effectiveLength) {
+			continue;
+		}
+		uint32_t squareWidth = getSquareWidth(xDisplay, effectiveLength);
+
+		bool sampleIsTimeSynced;
+		uint32_t noteLength =
+		    getNewNoteLength(sound, paramManager, yDisplay, squareWidth, effectiveLength, &sampleIsTimeSynced);
+		noteLength = std::min(noteLength, (uint32_t)clip->getWrapEditLevel());
+
+		// Asking for no note tails means a square under an earlier trigger's tail still gets its own trigger, which
+		// cuts that tail - the sample has to restart on every step. A square where a note starts is left as it is.
+		Note* firstNote;
+		Note* lastNote;
+		uint8_t squareType = noteRow->getSquareType(squareStart, squareWidth, &firstNote, &lastNote, modelStack, false,
+		                                            noteLength, action, clipCurrentlyPlaying, false);
+		if (!squareType) {
+			display->displayError(Error::INSUFFICIENT_RAM);
+			return;
+		}
+
+		// If we're cross-screen-editing, create other corresponding notes too
+		if (squareType == SQUARE_NEW_NOTE && clip->wrapEditing) {
+			Error error = noteRow->addCorrespondingNotes(squareStart, noteLength, firstNote->getVelocity(), modelStack,
+			                                             false, action);
+			if (error != Error::NONE) {
+				display->displayError(Error::INSUFFICIENT_RAM);
+				return;
+			}
+		}
+	}
+}
+
+void InstrumentClipView::clearSquares(ModelStackWithNoteRow* modelStack, int32_t xFirst, int32_t xLast) {
+	int32_t effectiveLength = modelStack->getLoopLength();
+	int32_t areaStart = getPosFromSquare(xFirst);
+	int32_t areaEnd =
+	    std::min<int32_t>(getPosFromSquare(xLast) + getSquareWidth(xLast, effectiveLength), effectiveLength);
+
+	Action* action = actionLogger.getNewAction(ActionType::NOTE_EDIT, ActionAddition::ALLOWED);
+	Error error = modelStack->getNoteRow()->clearArea(areaStart, areaEnd - areaStart, modelStack, action,
+	                                                  getCurrentInstrumentClip()->getWrapEditLevel());
+	if (error != Error::NONE) {
+		display->displayError(error);
 	}
 }
 

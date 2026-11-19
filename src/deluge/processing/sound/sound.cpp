@@ -2121,6 +2121,18 @@ bool Sound::isSourceActiveEver(int32_t s, ParamManager* paramManager) {
 	           || sources[s].hasAtLeastOneAudioFileLoaded());
 }
 
+bool Sound::hasSampleSource(ParamManager* paramManager) {
+	if (synthMode == SynthMode::FM) {
+		return false;
+	}
+	for (int32_t s = 0; s < kNumSources; s++) {
+		if (sources[s].oscType == OscType::SAMPLE && isSourceActiveEverDisregardingMissingSample(s, paramManager)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 bool Sound::isNoiseActiveEver(ParamManagerForTimeline* paramManager) {
 	return (synthMode != SynthMode::FM
 	        && paramManager->getPatchedParamSet()->params[params::LOCAL_NOISE_VOLUME].containsSomething(-2147483648));
