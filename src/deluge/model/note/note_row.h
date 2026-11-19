@@ -186,8 +186,12 @@ public:
 	uint8_t getSquareType(int32_t squareStart, int32_t squareWidth, Note** firstNote, Note** lastNote,
 	                      ModelStackWithNoteRow* modelStack, bool allowNoteTails, int32_t desiredNoteLength,
 	                      Action* action, bool clipCurrentlyPlaying, bool extendPreviousNoteIfPossible);
+	/// Whether the note starting at pos has an explicit gate length (see Note::isGated()).
+	bool noteAtPosIsGated(int32_t pos);
+	/// gateExtendedNote: with actuallyExtendNoteAtStartOfArea, also flag the extended note as gated.
 	Error clearArea(int32_t areaStart, int32_t areaWidth, ModelStackWithNoteRow* modelStack, Action* action,
-	                uint32_t wrapEditLevel, bool actuallyExtendNoteAtStartOfArea = false);
+	                uint32_t wrapEditLevel, bool actuallyExtendNoteAtStartOfArea = false,
+	                bool gateExtendedNote = false);
 	void trimToLength(uint32_t newLength, ModelStackWithNoteRow* modelStack, Action* action);
 	void trimNoteDataToNewClipLength(uint32_t newLength, InstrumentClip* clip, Action* action, int32_t noteRowId);
 	void recordNoteOff(uint32_t pos, ModelStackWithNoteRow* modelStack, Action* action, int32_t velocity);

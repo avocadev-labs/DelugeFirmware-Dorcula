@@ -31,7 +31,7 @@ ConsequenceNoteExistence::ConsequenceNoteExistence(InstrumentClip* newClip, int3
 	length = note->getLength();
 	velocity = note->getVelocity();
 	probability = note->getProbability();
-	lift = note->getLift();
+	lift = note->getLiftAndGate();
 	iterance = note->getIterance();
 	fill = note->getFill();
 
@@ -63,7 +63,7 @@ Error ConsequenceNoteExistence::revert(TimeType time, ModelStack* modelStack) {
 		note->setLength(length);
 		note->setVelocity(velocity);
 		note->setProbability(probability);
-		note->setLift(lift);
+		note->setLiftAndGate(lift);
 		note->setIterance(iterance);
 		note->setFill(fill);
 	}
