@@ -21,6 +21,7 @@
 #include "gui/colour/colour.h"
 #include "gui/l10n/l10n.h"
 #include "gui/ui/keyboard/keyboard_screen.h"
+#include "gui/ui/sample_marker_moves.h"
 #include "gui/ui/sound_editor.h"
 #include "gui/ui_timer_manager.h"
 #include "gui/views/instrument_clip_view.h"
@@ -284,6 +285,7 @@ void SampleMarkerEditor::selectEncoderAction(int8_t offset) {
 			continue;
 		}
 		if (cols[c].colOnScreen == oldCol || cols[c].colOnScreen == newCol) {
+			zoomInOnBlockedMarker(cols);
 			return;
 		}
 	}
@@ -340,6 +342,39 @@ void SampleMarkerEditor::selectEncoderAction(int8_t offset) {
 	else {
 		displayText();
 	}
+}
+
+void SampleMarkerEditor::zoomInOnBlockedMarker(MarkerColumn* cols) {
+	// A marker moves one pad column per detent, so at this zoom it cannot get any closer to its neighbour. Zooming in
+	// makes the columns finer, and the user can keep turning until the slice is only a few milliseconds long.
+	if (sdRoutineLock) {
+		return; // Zooming probably has to read the card
+	}
+
+	if (waveformBasicNavigator.zoom(1, shouldAllowExtraScrollRight(), cols, markerType)) {
+		uiTimerManager.unsetTimer(TimerName::UI_SPECIFIC);
+		recordScrollAndZoom();
+		blinkPhase = 0;
+	}
+}
+
+bool SampleMarkerEditor::canFlipDirectionFromMarkers() {
+	return getCurrentClip()->type == ClipType::INSTRUMENT && soundEditor.editingKitRow();
+}
+
+void SampleMarkerEditor::flipPlaybackDirection() {
+	bool nowReversed = !soundEditor.currentSource->sampleControls.reversed;
+
+	soundEditor.currentSound->killAllVoices();
+	soundEditor.currentSource->setReversed(nowReversed);
+	getCurrentInstrument()->beenEdited(true);
+
+	// Start and End just swapped boundaries, so the role the user was moving now sits on the other one
+	markerType = (markerType == MarkerType::START) ? MarkerType::END : MarkerType::START;
+	blinkPhase = 0;
+
+	display->displayPopup(
+	    l10n::get(nowReversed ? l10n::String::STRING_FOR_REVERSED : l10n::String::STRING_FOR_FORWARD));
 }
 
 ActionResult SampleMarkerEditor::padAction(int32_t x, int32_t y, int32_t on) {
@@ -548,6 +583,15 @@ exitAfterRemovingLoopMarker:
 
 				// Otherwise, move the current marker to where we tapped
 				else {
+
+					// Taking Start past End, or End before Start, plays the same slice in the other direction
+					if (canFlipDirectionFromMarkers()
+					    && movesAcrossOppositeMarker(markerType,
+					                                 cols[util::to_underlying(MarkerType::START)].colOnScreen,
+					                                 cols[util::to_underlying(MarkerType::END)].colOnScreen, x)) {
+						flipPlaybackDirection();
+						goto doRender;
+					}
 
 					// Make sure it doesn't go past any other markers it shouldn't
 					if (markerType == MarkerType::START) {

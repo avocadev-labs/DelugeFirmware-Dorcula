@@ -59,6 +59,13 @@ public:
 	/// Lock the loop so the start and end are always the same number of samples apart
 	void loopLock();
 
+	/// Zoom in on the selected marker after a SELECT turn was refused because another marker holds the next column
+	void zoomInOnBlockedMarker(MarkerColumn* cols);
+	/// Whether crossing START and END may flip the playback direction: only for a sample on a KIT row
+	bool canFlipDirectionFromMarkers();
+	/// Toggle the sample's Reverse setting, keeping both boundaries, and keep the selection on the same role
+	void flipPlaybackDirection();
+
 	MarkerType markerType;
 
 	int8_t blinkPhase;
