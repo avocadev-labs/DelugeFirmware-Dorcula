@@ -65,6 +65,8 @@ public:
 	bool canFlipDirectionFromMarkers();
 	/// Toggle the sample's Reverse setting, keeping both boundaries, and keep the selection on the same role
 	void flipPlaybackDirection();
+	/// Redraw the pads and the display after a SELECT turn moved or swapped a marker
+	void redrawAfterMarkerChange();
 
 	MarkerType markerType;
 

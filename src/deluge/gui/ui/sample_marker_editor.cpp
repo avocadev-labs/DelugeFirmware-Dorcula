@@ -279,6 +279,21 @@ void SampleMarkerEditor::selectEncoderAction(int8_t offset) {
 	int32_t oldPos = cols[util::to_underlying(markerType)].pos;
 	int32_t newCol = oldCol + offset;
 
+	// Running Start into End, or End into Start, crosses them: the same slice plays the other way. While the columns
+	// are still coarse the turn zooms in instead, so the slice can first be trimmed short.
+	if (canFlipDirectionFromMarkers()
+	    && runsIntoOppositeMarker(markerType, cols[util::to_underlying(MarkerType::START)].colOnScreen,
+	                              cols[util::to_underlying(MarkerType::END)].colOnScreen, newCol)) {
+		if (isColumnFineEnoughToCross(waveformBasicNavigator.xZoom, waveformBasicNavigator.sample->sampleRate)) {
+			flipPlaybackDirection();
+			redrawAfterMarkerChange();
+		}
+		else {
+			zoomInOnBlockedMarker(cols);
+		}
+		return;
+	}
+
 	// Make sure we don't drive one marker into the other
 	for (int32_t c = 0; c < kNumMarkerTypes; c++) {
 		if (c == util::to_underlying(markerType)) {
@@ -335,6 +350,10 @@ void SampleMarkerEditor::selectEncoderAction(int8_t offset) {
 
 	blinkPhase = 0;
 
+	redrawAfterMarkerChange();
+}
+
+void SampleMarkerEditor::redrawAfterMarkerChange() {
 	uiNeedsRendering(this, 0xFFFFFFFF, 0);
 	if (display->haveOLED()) {
 		renderUIsForOled();
