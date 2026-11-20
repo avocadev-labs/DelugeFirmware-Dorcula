@@ -1181,6 +1181,9 @@ enum class String : size_t {
 	STRING_FOR_USB_TRACK_STEREO,
 	STRING_FOR_USB_RESET_ROUTING,
 
+	// Preset browsing lock
+	STRING_FOR_PRESET_LOCKED_HOLD_SHIFT,
+
 	STRING_LAST
 };
 
