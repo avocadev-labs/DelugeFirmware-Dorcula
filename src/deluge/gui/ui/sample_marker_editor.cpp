@@ -272,6 +272,23 @@ void SampleMarkerEditor::selectEncoderAction(int8_t offset) {
 		return;
 	}
 
+	// Zoomed in on a short slice, the other end is usually off-screen and cannot be tapped. SHIFT reaches it: the turn
+	// moves the opposite marker and the selection stays where it was.
+	bool movingOpposite = Buttons::isShiftButtonPressed() && isBoundaryMarker(markerType);
+	if (movingOpposite) {
+		Buttons::ignoreCurrentShiftForSticky();
+		markerType = oppositeBoundaryMarker(markerType);
+	}
+
+	moveSelectedMarker(offset);
+
+	// Swapping back also holds after a crossing: that already moved the selection to follow its role
+	if (movingOpposite) {
+		markerType = oppositeBoundaryMarker(markerType);
+	}
+}
+
+void SampleMarkerEditor::moveSelectedMarker(int8_t offset) {
 	MarkerColumn cols[kNumMarkerTypes];
 	getColsOnScreen(cols);
 
@@ -389,7 +406,7 @@ void SampleMarkerEditor::flipPlaybackDirection() {
 	getCurrentInstrument()->beenEdited(true);
 
 	// Start and End just swapped boundaries, so the role the user was moving now sits on the other one
-	markerType = (markerType == MarkerType::START) ? MarkerType::END : MarkerType::START;
+	markerType = oppositeBoundaryMarker(markerType);
 	blinkPhase = 0;
 
 	display->displayPopup(

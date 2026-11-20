@@ -20,6 +20,22 @@
 #include "definitions_cxx.hpp"
 #include <cstdint>
 
+/// @brief Whether a marker is one of the two slice boundaries, rather than a loop point or no marker at all.
+///
+/// @param type The marker to test.
+/// @return true for START and END.
+constexpr bool isBoundaryMarker(MarkerType type) {
+	return type == MarkerType::START || type == MarkerType::END;
+}
+
+/// @brief The slice boundary at the other end from the given one.
+///
+/// @param type A boundary marker: START or END.
+/// @return END for START, START for anything else.
+constexpr MarkerType oppositeBoundaryMarker(MarkerType type) {
+	return (type == MarkerType::START) ? MarkerType::END : MarkerType::START;
+}
+
 /// @brief Whether placing the START or END marker on a pad column carries it across the opposite marker.
 ///
 /// The sample holder always keeps its start boundary left of its end boundary, so a marker cannot really pass the

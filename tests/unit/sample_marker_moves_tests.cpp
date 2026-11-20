@@ -3,6 +3,19 @@
 
 TEST_GROUP(SampleMarkerMoves){};
 
+TEST(SampleMarkerMoves, onlyStartAndEndAreBoundaries) {
+	CHECK_TRUE(isBoundaryMarker(MarkerType::START));
+	CHECK_TRUE(isBoundaryMarker(MarkerType::END));
+	CHECK_FALSE(isBoundaryMarker(MarkerType::LOOP_START));
+	CHECK_FALSE(isBoundaryMarker(MarkerType::LOOP_END));
+	CHECK_FALSE(isBoundaryMarker(MarkerType::NONE));
+}
+
+TEST(SampleMarkerMoves, oppositeBoundarySwapsStartAndEnd) {
+	CHECK_TRUE(oppositeBoundaryMarker(MarkerType::START) == MarkerType::END);
+	CHECK_TRUE(oppositeBoundaryMarker(MarkerType::END) == MarkerType::START);
+}
+
 TEST(SampleMarkerMoves, startPlacedRightOfEndCrosses) {
 	CHECK_TRUE(movesAcrossOppositeMarker(MarkerType::START, 3, 5, 6));
 }

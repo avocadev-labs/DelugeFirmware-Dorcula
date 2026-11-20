@@ -59,6 +59,8 @@ public:
 	/// Lock the loop so the start and end are always the same number of samples apart
 	void loopLock();
 
+	/// Step the selected marker by a SELECT turn: move it, zoom in when blocked, or cross the opposite marker
+	void moveSelectedMarker(int8_t offset);
 	/// Zoom in on the selected marker after a SELECT turn was refused because another marker holds the next column
 	void zoomInOnBlockedMarker(MarkerColumn* cols);
 	/// Whether crossing START and END may flip the playback direction: only for a sample on a KIT row
