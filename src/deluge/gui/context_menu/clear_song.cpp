@@ -17,6 +17,7 @@
 
 #include "gui/context_menu/clear_song.h"
 #include "gui/l10n/l10n.h"
+#include "gui/ui/save/save_song_ui.h"
 #include "gui/views/view.h"
 #include "hid/display/display.h"
 #include "hid/led/indicator_leds.h"
@@ -119,6 +120,12 @@ bool ClearSong::acceptCurrentOption() {
 	currentUIMode = UI_MODE_NONE;
 
 	display->removeWorkingAnimation();
+
+	// A new song goes straight to the name screen, so it becomes its own file on the card rather than staying an
+	// unnamed song in memory. BACK there leaves it unsaved, as before. The pads are drawn first because the save
+	// screen keeps them as the song's preview.
+	doAnyPendingUIRendering();
+	openUI(&saveSongUI);
 
 	return true;
 }
