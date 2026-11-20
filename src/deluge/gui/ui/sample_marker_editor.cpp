@@ -285,7 +285,19 @@ void SampleMarkerEditor::selectEncoderAction(int8_t offset) {
 	// Swapping back also holds after a crossing: that already moved the selection to follow its role
 	if (movingOpposite) {
 		markerType = oppositeBoundaryMarker(markerType);
+
+		// The 7SEG text was drawn mid-swap, unlike the deferred OLED redraw
+		if (display->have7SEG()) {
+			displayText();
+		}
 	}
+}
+
+MarkerType SampleMarkerEditor::markerOnDisplay() const {
+	if (Buttons::isShiftButtonPressed() && isBoundaryMarker(markerType)) {
+		return oppositeBoundaryMarker(markerType);
+	}
+	return markerType;
 }
 
 void SampleMarkerEditor::moveSelectedMarker(int8_t offset) {
@@ -762,6 +774,11 @@ ActionResult SampleMarkerEditor::buttonAction(deluge::hid::Button b, bool on, bo
 	}
 
 	else {
+		// SHIFT changes which marker a SELECT turn moves, and the OLED names that marker. Its redraw is deferred, so it
+		// already sees the new SHIFT state.
+		if (b == SHIFT && display->haveOLED()) {
+			renderUIsForOled();
+		}
 		return ActionResult::NOT_DEALT_WITH;
 	}
 
@@ -1193,10 +1210,11 @@ void SampleMarkerEditor::renderOLED(deluge::hid::display::oled_canvas::Canvas& c
 	MarkerColumn cols[kNumMarkerTypes];
 	getColsOnScreen(cols);
 
-	uint32_t markerPosSamples = cols[util::to_underlying(markerType)].pos;
+	MarkerType shownMarker = markerOnDisplay();
+	uint32_t markerPosSamples = cols[util::to_underlying(shownMarker)].pos;
 
 	char const* markerTypeText;
-	switch (reverseRemap(markerType)) {
+	switch (reverseRemap(shownMarker)) {
 	case MarkerType::START:
 		markerTypeText = "Start point";
 		break;
@@ -1332,7 +1350,7 @@ void SampleMarkerEditor::displayText() {
 	getColsOnScreen(cols);
 
 	// Draw decimal number too
-	uint32_t markerPos = cols[util::to_underlying(markerType)].pos;
+	uint32_t markerPos = cols[util::to_underlying(markerOnDisplay())].pos;
 	int32_t number = (uint64_t)markerPos * 1000 / waveformBasicNavigator.sample->sampleRate; // mSec
 	int32_t numDecimals = 3;
 

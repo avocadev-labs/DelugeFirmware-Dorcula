@@ -59,6 +59,9 @@ public:
 	/// Lock the loop so the start and end are always the same number of samples apart
 	void loopLock();
 
+	/// The marker the display names: the one a SELECT turn moves right now, which is the opposite one while SHIFT is
+	/// held
+	MarkerType markerOnDisplay() const;
 	/// Step the selected marker by a SELECT turn: move it, zoom in when blocked, or cross the opposite marker
 	void moveSelectedMarker(int8_t offset);
 	/// Zoom in on the selected marker after a SELECT turn was refused because another marker holds the next column
