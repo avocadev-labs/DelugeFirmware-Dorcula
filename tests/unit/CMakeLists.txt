@@ -105,6 +105,7 @@ add_executable(UnitTests
         tick_interpolation_tests.cpp
         usb_song_report_tests.cpp
         preset_browse_lock_tests.cpp
+        remote_preset_step_tests.cpp
         sample_marker_moves_tests.cpp
 )
 add_test(NAME UnitTests

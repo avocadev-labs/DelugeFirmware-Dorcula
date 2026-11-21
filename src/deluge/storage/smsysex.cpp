@@ -3,6 +3,7 @@
 #include "gui/l10n/l10n.h"
 #include "gui/ui/ui.h"
 #include "gui/ui_timer_manager.h"
+#include "gui/views/view.h"
 #include "hid/display/oled.h"
 #include "hid/display/seven_segment.h"
 #include "hid/hid_sysex.h"
@@ -12,6 +13,9 @@
 #include "io/midi/midi_engine.h"
 #include "io/midi/sysex.h"
 #include "memory/general_memory_allocator.h"
+#include "model/clip/clip.h"
+#include "model/clip/remote_preset_step.h"
+#include "model/model_stack.h"
 #include "model/song/song.h"
 #include "model/usb_song_report.h"
 #include "processing/engines/audio_engine.h"
@@ -786,6 +790,43 @@ void smSysex::reportSong(MIDICable& cable, JsonDeserializer& reader) {
 	sendMsg(cable, jWriter);
 }
 
+// Steps the open clip's preset one back or forward, as SHIFT + SELECT does on the machine; see RemotePresetStep.
+// {"preset": {"offset": 1}} -> {"^preset": {"err": 0}}
+void smSysex::stepPreset(MIDICable& cable, JsonDeserializer& reader) {
+	int32_t offset = 0;
+	char const* tagName;
+	reader.match('{');
+	while (*(tagName = reader.readNextTagOrAttributeName())) {
+		if (!strcmp(tagName, "offset")) {
+			offset = reader.readTagOrAttributeValueInt();
+		}
+		else {
+			reader.exitTag();
+		}
+	}
+	reader.match('}');
+
+	UI* ui = getCurrentUI();
+	bool clipViewOnTop = (ui != nullptr) && (ui == getRootUI()) && (ui->toClipMinder() != nullptr);
+	Clip* clip = (currentSong != nullptr) ? getCurrentClip() : nullptr;
+	bool isInstrumentClip = (clip != nullptr) && (clip->type == ClipType::INSTRUMENT) && (clip->output != nullptr);
+	OutputType outputType = isInstrumentClip ? clip->output->type : OutputType::NONE;
+
+	RemotePresetStep result =
+	    checkRemotePresetStep(clipViewOnTop, currentUIMode == UI_MODE_NONE, isInstrumentClip, outputType, offset);
+	if (result == RemotePresetStep::DONE) {
+		char modelStackMemory[MODEL_STACK_MAX_SIZE];
+		ModelStackWithTimelineCounter* modelStack = currentSong->setupModelStackWithCurrentClip(modelStackMemory);
+		view.navigateThroughPresetsForInstrumentClip(remotePresetStepDirection(offset), modelStack);
+	}
+
+	startReply(jWriter, reader);
+	jWriter.writeOpeningTag("^preset", false, true);
+	jWriter.writeAttribute("err", static_cast<int32_t>(result), false);
+	jWriter.closeTag(true);
+	sendMsg(cable, jWriter);
+}
+
 uint32_t smSysex::decodeDataFromReader(JsonDeserializer& reader, uint8_t* dest, uint32_t destMax) {
 	char zip = 0;
 	if (!reader.readChar(&zip) || zip) // skip separator, fail if not there.
@@ -810,6 +851,11 @@ void smSysex::handleNextSysEx() {
 		return;
 	if (currentlyAccessingCard != 0)
 		return;
+	// Loading a preset yields to the scheduler, which must not start on the same queue entry again
+	static bool handling = false;
+	if (handling)
+		return;
+	handling = true;
 
 	SysExDataEntry& de = SysExQ.front();
 
@@ -877,10 +923,15 @@ void smSysex::handleNextSysEx() {
 			reportSong(de.cable, parser);
 			goto done;
 		}
+		else if (!strcmp(tagName, "preset")) {
+			stepPreset(de.cable, parser);
+			goto done;
+		}
 		parser.exitTag();
 	}
 done:
 	SysExQ.pop_front();
+	handling = false;
 }
 
 // Helper function to parse file operation parameters

@@ -50,6 +50,7 @@ void moveFile(MIDICable& cable, JsonDeserializer& reader);
 void assignSession(MIDICable& cable, JsonDeserializer& reader);
 void doPing(MIDICable& cable, JsonDeserializer& reader);
 void reportSong(MIDICable& cable, JsonDeserializer& reader);
+void stepPreset(MIDICable& cable, JsonDeserializer& reader);
 uint32_t decodeDataFromReader(JsonDeserializer& reader, uint8_t* dest, uint32_t destMax);
 
 // Helper functions for file operations
