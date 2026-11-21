@@ -60,6 +60,10 @@ static usb_descriptor_t usb_descriptor = {
 
 extern uint8_t usbCurrentlyInitialized;
 
+// MIDI and audio run at Full Speed. Storage mode asks for High Speed: a computer gives up mounting a large card long
+// before Full Speed has delivered its file allocation table.
+static uint16_t peripheralSpeed = USB_FS;
+
 // Check lock and lock it before calling any of these!
 
 void openUSBHost(void)
@@ -98,7 +102,7 @@ void openUSBPeripheral(void)
 
     ctrl.module        = WHICH_USB_MODULE;
     ctrl.type          = USB_PMSC;
-    cfg.usb_speed      = USB_FS;
+    cfg.usb_speed      = peripheralSpeed;
     cfg.usb_mode       = USB_PERI;
     cfg.p_usb_reg      = &usb_descriptor;
     usb_err_t ret_code = R_USB_Open(&ctrl, &cfg); /* Initializes the USB module */
@@ -123,9 +127,12 @@ void switchUSBPeripheralDescriptors(int storage)
     // Close does not empty the interrupt queue: an event of the old device must not be run on the new one
     g_usb_pstd_usb_int.wp = g_usb_pstd_usb_int.rp;
 
-    usb_descriptor.p_device   = storage ? g_storage_device : g_midi_device;
-    usb_descriptor.p_config_f = storage ? g_storage_configuration : g_midi_configuration;
-    usb_descriptor.p_string   = storage ? g_storage_string_table : g_midi_string_table;
+    usb_descriptor.p_device    = storage ? g_storage_device : g_midi_device;
+    usb_descriptor.p_config_f  = storage ? g_storage_configuration : g_midi_configuration;
+    usb_descriptor.p_config_h  = storage ? g_storage_configuration_high_speed : (uint8_t*)0;
+    usb_descriptor.p_qualifier = storage ? g_storage_qualifier : (uint8_t*)0;
+    usb_descriptor.p_string    = storage ? g_storage_string_table : g_midi_string_table;
+    peripheralSpeed            = storage ? USB_HS : USB_FS;
 
     openUSBPeripheral(); // raises the pull-up again once it finds VBUS
 }

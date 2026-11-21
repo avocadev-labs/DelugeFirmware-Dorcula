@@ -186,8 +186,11 @@ TEST(UsbStorageDescriptors, deviceDescriptorNamesTheSerialString) {
 	LONGS_EQUAL(1, g_storage_device[17]);
 }
 
-TEST(UsbStorageDescriptors, configurationIsOneBulkOnlyScsiInterface) {
-	const uint8_t* config = g_storage_configuration;
+namespace {
+
+/// Checks one configuration: a single Bulk-Only SCSI interface whose two bulk endpoints carry `packetSize`.
+void checkConfiguration(const uint8_t* config, int descriptorType, int packetSize) {
+	LONGS_EQUAL(descriptorType, config[1]);
 	LONGS_EQUAL(USB_STORAGE_CONFIGURATION_LENGTH, config[2] | (config[3] << 8));
 	LONGS_EQUAL(1, config[4]); // bNumInterfaces
 
@@ -206,7 +209,7 @@ TEST(UsbStorageDescriptors, configurationIsOneBulkOnlyScsiInterface) {
 			CHECK(endpoints < 2);
 			addresses[endpoints++] = config[offset + 2];
 			LONGS_EQUAL(0x02, config[offset + 3]); // bulk
-			LONGS_EQUAL(USB_STORAGE_MAX_PACKET_SIZE, config[offset + 4] | (config[offset + 5] << 8));
+			LONGS_EQUAL(packetSize, config[offset + 4] | (config[offset + 5] << 8));
 		}
 	}
 	LONGS_EQUAL(2, endpoints);
@@ -215,6 +218,26 @@ TEST(UsbStorageDescriptors, configurationIsOneBulkOnlyScsiInterface) {
 	LONGS_EQUAL(USB_STORAGE_ENDPOINT_OUT, addresses[0]);
 	LONGS_EQUAL(USB_STORAGE_ENDPOINT_IN, addresses[1]);
 	LONGS_EQUAL(0, (USB_STORAGE_ENDPOINT_IN & 0x0F) % 2);
+}
+
+} // namespace
+
+TEST(UsbStorageDescriptors, fullSpeedConfigurationIsOneBulkOnlyScsiInterface) {
+	checkConfiguration(g_storage_configuration, 2, USB_STORAGE_FULL_SPEED_PACKET_SIZE);
+}
+
+TEST(UsbStorageDescriptors, highSpeedConfigurationDiffersOnlyInTypeAndPacketSize) {
+	// It starts as the "other speed" one; the driver swaps the two type bytes when the bus settles on High Speed
+	checkConfiguration(g_storage_configuration_high_speed, 7, USB_STORAGE_HIGH_SPEED_PACKET_SIZE);
+}
+
+TEST(UsbStorageDescriptors, qualifierMatchesTheDeviceDescriptor) {
+	LONGS_EQUAL(USB_STORAGE_QUALIFIER_LENGTH, g_storage_qualifier[0]);
+	LONGS_EQUAL(6, g_storage_qualifier[1]);
+	LONGS_EQUAL(g_storage_device[2], g_storage_qualifier[2]); // bcdUSB
+	LONGS_EQUAL(g_storage_device[3], g_storage_qualifier[3]);
+	LONGS_EQUAL(g_storage_device[7], g_storage_qualifier[7]);  // bMaxPacketSize0
+	LONGS_EQUAL(g_storage_device[17], g_storage_qualifier[8]); // bNumConfigurations
 }
 
 TEST(UsbStorageDescriptors, everyStringIndexTheDriverMayReadIsAString) {

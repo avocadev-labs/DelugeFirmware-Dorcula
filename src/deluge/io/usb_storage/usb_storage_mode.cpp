@@ -16,6 +16,7 @@
  */
 
 #include "io/usb_storage/usb_storage_mode.h"
+#include "OSLikeStuff/scheduler_api.h"
 #include "io/usb_storage/sd_card_block_device.h"
 #include "io/usb_storage/storage_device.h"
 #include "io/usb_storage/usb_storage_hooks.h"
@@ -30,6 +31,7 @@ extern volatile uint32_t usbLock;
 extern uint16_t g_usb_peri_connected;
 
 usb_er_t usb_pstd_transfer_start(usb_utr_t* ptr);
+void usb_cstd_usb_task(void);
 void usb_pstd_set_stall(uint16_t pipe);
 void usb_cstd_clr_stall(usb_utr_t* ptr, uint16_t pipe);
 void hw_usb_set_sqclr(usb_utr_t* ptr, uint16_t pipeno);
@@ -47,8 +49,14 @@ namespace {
 constexpr uint16_t kOutPipe = USB_CFG_PMIDI_BULK_IN;
 constexpr uint16_t kInPipe = USB_CFG_PMIDI_BULK_OUT;
 
-/// Sixteen blocks per chunk: a read of any size moves through this.
-constexpr uint32_t kStagingSize = 16 * kBlockSize;
+/// 64 KB per chunk: a read of any size moves through this. Each chunk costs one card command and one USB transfer, so
+/// small chunks cap the throughput.
+constexpr uint32_t kStagingSize = 128 * kBlockSize;
+
+// How long one pass of the storage task may keep serving a busy host before the other tasks get their turn, and how
+// long it waits for the host's next move before it counts the host as idle.
+constexpr double kBusyPassSeconds = 0.010;
+constexpr double kHostIdleSeconds = 0.002;
 alignas(32) uint8_t staging[kStagingSize];
 
 // What the driver noted since the storage task last ran. Both run as scheduler tasks, never as interrupts, so plain
@@ -126,6 +134,11 @@ public:
 	}
 };
 
+/// Runs the driver's own task: it moves the packets of the transfer in flight and calls the hooks.
+void runUsbDriver() {
+	withUsbLock([] { usb_cstd_usb_task(); });
+}
+
 SdCardBlockDevice medium{true}; // read-only until writing is proven on hardware
 HardwarePort port;
 StorageDevice device{medium, port, staging, kStagingSize};
@@ -167,16 +180,10 @@ const StorageSession& storageSession() {
 	return device.session();
 }
 
-void storageRoutine() {
-	static bool running = false;
-	// Reading the card yields to the scheduler, which must not start a second pass over the same events
-	if (running || !usbStorageActive || pendingEvents == 0) {
-		return;
-	}
-	running = true;
-	uint32_t events = pendingEvents;
-	pendingEvents = 0;
+namespace {
 
+/// Acts on what the driver noted since the last call.
+void handleEvents(uint32_t events) {
 	if (events & HOST_GONE) {
 		device.hostGone();
 	}
@@ -208,6 +215,38 @@ void storageRoutine() {
 		}
 		if (events & IN_HALT_CLEARED) {
 			device.inHaltCleared();
+		}
+	}
+}
+
+} // namespace
+
+void storageRoutine() {
+	static bool running = false;
+	// Reading the card yields to the scheduler, which must not start a second pass over the same events
+	if (running || !usbStorageActive || pendingEvents == 0) {
+		return;
+	}
+	running = true;
+
+	// The driver moves one packet per run of its task, and the scheduler runs that task every half millisecond: far
+	// too slow for a computer mounting the card. So while the host keeps the transfers coming, this pass runs the
+	// driver itself, back to back.
+	double passStart = getSystemTime();
+	double lastEvent = passStart;
+	while (usbStorageActive) {
+		double now = getSystemTime();
+		if (pendingEvents != 0) {
+			uint32_t events = pendingEvents;
+			pendingEvents = 0;
+			handleEvents(events);
+			lastEvent = getSystemTime();
+		}
+		else if (now - lastEvent > kHostIdleSeconds || now - passStart > kBusyPassSeconds) {
+			break;
+		}
+		else {
+			runUsbDriver();
 		}
 	}
 	running = false;

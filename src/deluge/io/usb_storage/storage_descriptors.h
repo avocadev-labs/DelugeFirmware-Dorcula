@@ -28,13 +28,18 @@
 // - an odd IN endpoint number makes its generic send path fill a 64-byte pipe with up to 512 bytes
 //   (r_usb_creg_abs.c, a precedence slip in the buffer-size test), so IN is endpoint 2 as well;
 // - endpoints 3 IN and 4 OUT are avoided: stale audio rows of the pipe table still carry them.
+//
+// There are two configurations, alike but for the packet size: the port is opened at High Speed in storage mode, and
+// the driver answers with the one that fits the speed the bus reset settled on and offers the other as "other speed".
 
 #define USB_STORAGE_DEVICE_DESCRIPTOR_LENGTH 18
 #define USB_STORAGE_CONFIGURATION_LENGTH 32
 #define USB_STORAGE_STRING_COUNT 7 /* the driver reads the table for any index below 7 */
 #define USB_STORAGE_ENDPOINT_OUT 0x02
 #define USB_STORAGE_ENDPOINT_IN 0x82
-#define USB_STORAGE_MAX_PACKET_SIZE 64
+#define USB_STORAGE_QUALIFIER_LENGTH 10
+#define USB_STORAGE_FULL_SPEED_PACKET_SIZE 64
+#define USB_STORAGE_HIGH_SPEED_PACKET_SIZE 512
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +47,8 @@ extern "C" {
 
 extern uint8_t g_storage_device[USB_STORAGE_DEVICE_DESCRIPTOR_LENGTH];
 extern uint8_t g_storage_configuration[USB_STORAGE_CONFIGURATION_LENGTH];
+extern uint8_t g_storage_configuration_high_speed[USB_STORAGE_CONFIGURATION_LENGTH];
+extern uint8_t g_storage_qualifier[USB_STORAGE_QUALIFIER_LENGTH];
 extern uint8_t* g_storage_string_table[USB_STORAGE_STRING_COUNT];
 
 #ifdef __cplusplus

@@ -49,6 +49,12 @@ is passed on; and CLEAR_FEATURE(HALT) leaves the halt in place while a reset is 
 
 The hooks only note events. `storageRoutine`, a scheduler task, acts on them, because acting means reading the card.
 
+Speed: storage mode opens the port at High Speed (MIDI and audio stay at Full Speed) and offers a 512-byte-packet
+configuration, with the 64-byte one as the Full Speed fallback. While the host keeps transfers coming, `storageRoutine`
+runs the driver's task itself, back to back, for up to 10 ms per pass; reads move in 64 KB chunks. The reason: a
+computer gives up mounting after about 20 s, and at the first version's 0.24 MB/s the file allocation table of a 256 GB
+card (about 31 MB) did not arrive in time.
+
 Not here yet: writing (the card is offered read-only), the unsaved-song check, closing the sysex file API's open
-files, refreshing the browser and favourites on exit, and anything faster than the driver's 64-bytes-per-event path.
-None of the hardware side has run on a Deluge.
+files, and refreshing the browser and favourites on exit. The Full Speed version ran on a Deluge (enumeration and
+reads correct); the High Speed one has not yet.

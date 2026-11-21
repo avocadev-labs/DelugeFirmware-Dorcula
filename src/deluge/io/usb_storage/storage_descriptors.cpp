@@ -24,6 +24,8 @@ constexpr uint8_t kTypeConfiguration = 2;
 constexpr uint8_t kTypeString = 3;
 constexpr uint8_t kTypeInterface = 4;
 constexpr uint8_t kTypeEndpoint = 5;
+constexpr uint8_t kTypeDeviceQualifier = 6;
+constexpr uint8_t kTypeOtherSpeedConfiguration = 7;
 constexpr uint8_t kBulk = 0x02;
 
 // The Deluge's own vendor and product ids, as in the MIDI descriptors. The release number is one above theirs, so a
@@ -75,31 +77,68 @@ uint8_t g_storage_device[USB_STORAGE_DEVICE_DESCRIPTOR_LENGTH] = {
     1, // bNumConfigurations
 };
 
-uint8_t g_storage_configuration[USB_STORAGE_CONFIGURATION_LENGTH] = {
-    // Configuration
-    9, kTypeConfiguration, USB_STORAGE_CONFIGURATION_LENGTH,
-    0,    // wTotalLength
-    1,    // bNumInterfaces
-    1,    // bConfigurationValue
-    0,    // iConfiguration
-    0x80, // bmAttributes: bus-powered, as the MIDI configuration declares
-    250,  // bMaxPower, 500 mA
+// The driver swaps the type bytes of the two configurations on a bus reset that settles on High Speed.
+#define STORAGE_CONFIGURATION(descriptorType, packetSize)                                                              \
+	{                                                                                                                  \
+	    /* Configuration */                                                                                            \
+	    9,                                                                                                             \
+	    descriptorType,                                                                                                \
+	    USB_STORAGE_CONFIGURATION_LENGTH,                                                                              \
+	    0,    /* wTotalLength */                                                                                       \
+	    1,    /* bNumInterfaces */                                                                                     \
+	    1,    /* bConfigurationValue */                                                                                \
+	    0,    /* iConfiguration */                                                                                     \
+	    0x80, /* bmAttributes: bus-powered, as the MIDI configuration declares */                                      \
+	    250,  /* bMaxPower, 500 mA */                                                                                  \
+                                                                                                                       \
+	    /* Interface: mass storage, SCSI transparent command set, Bulk-Only Transport */                               \
+	    9,                                                                                                             \
+	    kTypeInterface,                                                                                                \
+	    0, /* bInterfaceNumber */                                                                                      \
+	    0, /* bAlternateSetting */                                                                                     \
+	    2, /* bNumEndpoints */                                                                                         \
+	    0x08,                                                                                                          \
+	    0x06,                                                                                                          \
+	    0x50,                                                                                                          \
+	    0, /* iInterface */                                                                                            \
+                                                                                                                       \
+	    /* Bulk OUT */                                                                                                 \
+	    7,                                                                                                             \
+	    kTypeEndpoint,                                                                                                 \
+	    USB_STORAGE_ENDPOINT_OUT,                                                                                      \
+	    kBulk,                                                                                                         \
+	    (packetSize) & 0xFF,                                                                                           \
+	    (packetSize) >> 8,                                                                                             \
+	    0, /* bInterval */                                                                                             \
+                                                                                                                       \
+	    /* Bulk IN */                                                                                                  \
+	    7,                                                                                                             \
+	    kTypeEndpoint,                                                                                                 \
+	    USB_STORAGE_ENDPOINT_IN,                                                                                       \
+	    kBulk,                                                                                                         \
+	    (packetSize) & 0xFF,                                                                                           \
+	    (packetSize) >> 8,                                                                                             \
+	    0, /* bInterval */                                                                                             \
+	}
 
-    // Interface: mass storage, SCSI transparent command set, Bulk-Only Transport
-    9, kTypeInterface,
-    0, // bInterfaceNumber
-    0, // bAlternateSetting
-    2, // bNumEndpoints
-    0x08, 0x06, 0x50,
-    0, // iInterface
+uint8_t g_storage_configuration[USB_STORAGE_CONFIGURATION_LENGTH] =
+    STORAGE_CONFIGURATION(kTypeConfiguration, USB_STORAGE_FULL_SPEED_PACKET_SIZE);
 
-    // Bulk OUT
-    7, kTypeEndpoint, USB_STORAGE_ENDPOINT_OUT, kBulk, USB_STORAGE_MAX_PACKET_SIZE, 0,
-    0, // bInterval
+uint8_t g_storage_configuration_high_speed[USB_STORAGE_CONFIGURATION_LENGTH] =
+    STORAGE_CONFIGURATION(kTypeOtherSpeedConfiguration, USB_STORAGE_HIGH_SPEED_PACKET_SIZE);
 
-    // Bulk IN
-    7, kTypeEndpoint, USB_STORAGE_ENDPOINT_IN, kBulk, USB_STORAGE_MAX_PACKET_SIZE, 0,
-    0, // bInterval
+// What a High Speed capable device answers about itself at the speed it is not running at
+uint8_t g_storage_qualifier[USB_STORAGE_QUALIFIER_LENGTH] = {
+    USB_STORAGE_QUALIFIER_LENGTH, // bLength
+    kTypeDeviceQualifier,         // bDescriptorType
+    0x00,
+    0x02, // bcdUSB 2.00
+    0x00, // bDeviceClass: given by the interface
+    0x00, // bDeviceSubClass
+    0x00, // bDeviceProtocol
+    64,   // bMaxPacketSize0
+    1,    // bNumConfigurations
+    0,    // bReserved
 };
 
 // Indexes past the serial number are never referenced; they point at the product name so a stray request gets a string.

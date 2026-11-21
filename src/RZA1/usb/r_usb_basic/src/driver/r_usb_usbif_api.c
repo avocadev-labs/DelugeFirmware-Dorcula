@@ -292,6 +292,11 @@ usb_err_t R_USB_Open(usb_ctrl_t* ctrl, usb_cfg_t* cfg)
             {
                 hw_usb_set_hse(USB_NULL, USB_NULL);
             }
+            else
+            {
+                // The bit outlives R_USB_Close: without this, MIDI would come back at High Speed after storage mode
+                hw_usb_clear_hse(USB_NULL, USB_NULL);
+            }
             if (USB_ATTACH == usb_pstd_chk_vbsts())
             {
                 hw_usb_set_cnen();
