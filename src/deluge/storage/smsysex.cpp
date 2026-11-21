@@ -20,8 +20,10 @@
 #include "model/usb_song_report.h"
 #include "processing/engines/audio_engine.h"
 #include "scheduler_api.h"
+#include "storage/usb_write_progress.h"
 #include "util/containers.h"
 #include "util/pack.h"
+#include <cstdio>
 #include <cstring>
 
 #define MAX_DIR_LINES 25
@@ -52,6 +54,44 @@ struct FILdata {
 };
 
 int32_t FIDcounter = 1;
+
+/// The file being written whose size the host announced on `open`; fileID 0 = none. See usb_write_progress.h.
+struct WriteProgress {
+	uint32_t fileID = 0;
+	uint32_t total = 0;
+	int32_t shownPercent = -1;
+	bool firmware = false;
+	uint32_t lastActivity = 0; ///< audio sample time of the last block
+};
+WriteProgress writeProgress;
+
+/// Shows how far the write is, with the warning the user must not miss. The texts are not in the l10n tables: the
+/// number is formatted into them, and the 7-segment display only has room for the number.
+void showWriteProgress(uint32_t written) {
+	writeProgress.lastActivity = AudioEngine::audioSampleTimer;
+	int32_t percent = deluge::usb_write_progress::percent(written, writeProgress.total);
+	if (percent == writeProgress.shownPercent) {
+		return;
+	}
+	writeProgress.shownPercent = percent;
+	char text[64];
+	if (display->haveOLED()) {
+		snprintf(text, sizeof(text), "%s %d%%\nDO NOT EJECT\nOR TURN OFF",
+		         writeProgress.firmware ? "FIRMWARE" : "WRITING", static_cast<int>(percent));
+	}
+	else {
+		snprintf(text, sizeof(text), "%d", static_cast<int>(percent));
+	}
+	display->popupText(text);
+}
+
+/// Takes the progress off the display and says how the write ended.
+void endWriteProgress(bool completed) {
+	bool firmware = writeProgress.firmware;
+	writeProgress = WriteProgress{};
+	display->cancelPopup();
+	display->displayPopup(!completed ? "WRITE STOPPED" : firmware ? "FIRMWARE WRITTEN" : "FILE WRITTEN");
+}
 uint32_t LRUcounter = 1;
 
 PLACE_SDRAM_BSS FILdata openFiles[MAX_OPEN_FILES];
@@ -235,6 +275,7 @@ void smSysex::openFile(MIDICable& cable, JsonDeserializer& reader) {
 	char const* tagName;
 	uint32_t date = 0;
 	uint32_t time = 0;
+	uint32_t announcedSize = 0; // "size": the bytes the host is about to write, for the progress display
 	reader.match('{');
 	while (*(tagName = reader.readNextTagOrAttributeName())) {
 		if (!strcmp(tagName, "write")) {
@@ -250,6 +291,9 @@ void smSysex::openFile(MIDICable& cable, JsonDeserializer& reader) {
 		}
 		else if (!strcmp(tagName, "time")) {
 			time = reader.readTagOrAttributeValueInt();
+		}
+		else if (!strcmp(tagName, "size")) {
+			announcedSize = reader.readTagOrAttributeValueInt();
 		}
 		else {
 			reader.exitTag();
@@ -271,6 +315,14 @@ retry:
 		createPathDirectories(path, date, time);
 		pathCreateTried = true;
 		goto retry;
+	}
+
+	if (forWrite && fp != nullptr && announcedSize > 0) {
+		writeProgress = WriteProgress{};
+		writeProgress.fileID = fp->fileID;
+		writeProgress.total = announcedSize;
+		writeProgress.firmware = deluge::usb_write_progress::isFirmwareImage(path.get());
+		showWriteProgress(0);
 	}
 
 	startReply(jWriter, reader);
@@ -298,7 +350,11 @@ void smSysex::closeFile(MIDICable& cable, JsonDeserializer& reader) {
 	reader.match('}');
 
 	FILdata* fd = entryForFID(fid);
+	bool endsProgress = (fd != nullptr) && (writeProgress.fileID != 0) && (fd->fileID == writeProgress.fileID);
 	FRESULT errCode = closeFIL(fd);
+	if (endsProgress) {
+		endWriteProgress(errCode == FRESULT::FR_OK);
+	}
 
 	startReply(jWriter, reader);
 	jWriter.writeOpeningTag("^close", false, true);
@@ -662,6 +718,9 @@ void smSysex::writeBlock(MIDICable& cable, JsonDeserializer& reader) {
 			errCode = f_write(&fp->file, writeBlockBuffer, decodedSize, &actuallyWritten);
 			size = actuallyWritten;
 			fp->fPosition = addr + actuallyWritten;
+			if (errCode == FRESULT::FR_OK && fp->fileID == writeProgress.fileID) {
+				showWriteProgress(fp->fPosition);
+			}
 		}
 	}
 	startReply(jWriter, reader);
@@ -847,8 +906,15 @@ void smSysex::sysexReceived(MIDICable& cable, uint8_t* data, int32_t len) {
 
 void smSysex::handleNextSysEx() {
 
-	if (SysExQ.empty())
+	if (SysExQ.empty()) {
+		// A host that vanished mid-write never closes its file: the warning must not stay up for ever.
+		if (writeProgress.fileID != 0
+		    && (AudioEngine::audioSampleTimer - writeProgress.lastActivity)
+		           > deluge::usb_write_progress::kStalledAfterSeconds * kSampleRate) {
+			endWriteProgress(false);
+		}
 		return;
+	}
 	if (currentlyAccessingCard != 0)
 		return;
 	// Loading a preset yields to the scheduler, which must not start on the same queue entry again
