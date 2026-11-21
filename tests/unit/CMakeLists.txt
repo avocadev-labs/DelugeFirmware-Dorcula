@@ -110,6 +110,7 @@ add_executable(UnitTests
         preset_browse_lock_tests.cpp
         remote_preset_step_tests.cpp
         usb_storage_tests.cpp
+        usb_write_progress_tests.cpp
         sample_marker_moves_tests.cpp
 )
 add_test(NAME UnitTests
