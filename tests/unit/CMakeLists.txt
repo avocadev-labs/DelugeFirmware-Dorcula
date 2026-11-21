@@ -74,6 +74,9 @@ file(GLOB_RECURSE deluge_SOURCES
         ../../src/deluge/io/midi/midi_queue.cpp
         # For FFT magnitude tests
         ../../src/deluge/util/fast_pythag.cpp
+        # For USB storage mode tests
+        ../../src/deluge/io/usb_storage/scsi_disk.cpp
+        ../../src/deluge/io/usb_storage/bulk_only_transport.cpp
 )
 
 add_executable(UnitTests
@@ -106,6 +109,7 @@ add_executable(UnitTests
         usb_song_report_tests.cpp
         preset_browse_lock_tests.cpp
         remote_preset_step_tests.cpp
+        usb_storage_tests.cpp
         sample_marker_moves_tests.cpp
 )
 add_test(NAME UnitTests
