@@ -69,6 +69,9 @@ public:
 	/// The host suspended the bus or is gone.
 	void hostGone() { session_.hostGone(); }
 
+	/// The bus resumed from suspend. The configuration and the transfer in progress are still in force.
+	void resumed() { session_.hostConfigured(); }
+
 	/// A receive finished with `length` bytes.
 	void received(uint32_t length);
 

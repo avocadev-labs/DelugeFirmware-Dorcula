@@ -33,6 +33,7 @@
 #include "RZA1/usb/r_usb_basic/src/driver/inc/r_usb_typedef.h"
 #include "RZA1/usb/r_usb_basic/src/hw/inc/r_usb_bitdefine.h"
 #include "RZA1/usb/r_usb_basic/src/hw/inc/r_usb_reg_access.h"
+#include "deluge/io/usb_storage/usb_storage_hooks.h"
 
 #if defined(USB_CFG_PMSC_USE)
 #include "drivers/usb/r_usb_pmsc/r_usb_pmsc_if.h"
@@ -801,7 +802,12 @@ static void usb_pstd_clr_feature3(void)
                         }
                         else
                         {
-                            if (USB_PID_BUF == usb_cstd_get_pid(USB_NULL, pipe))
+                            if (usbStorageActive && !usbStorageHookMayClearHalt())
+                            {
+                                /* Bulk-Only reset recovery: after a broken command the endpoints stay halted until
+                                 * the Mass Storage Reset. The request itself is still answered. */
+                            }
+                            else if (USB_PID_BUF == usb_cstd_get_pid(USB_NULL, pipe))
                             {
                                 usb_cstd_set_nak(USB_NULL, pipe);
 
@@ -817,6 +823,11 @@ static void usb_pstd_clr_feature3(void)
 
                                 /* SQCLR=1 */
                                 hw_usb_set_sqclr(USB_NULL, pipe);
+
+                                if (usbStorageActive)
+                                {
+                                    usbStorageHookHaltCleared(pipe);
+                                }
                             }
 
                             /* Set pipe PID_BUF */
@@ -1359,6 +1370,14 @@ void usb_peri_class_request_rwds(usb_setup_t* req)
 
     usb_ctrl_t ctrl;
 
+    if (usbStorageActive && (USB_STORAGE_GET_MAX_LUN == (req->type & USB_BREQUEST)))
+    {
+        /* One logical unit: the highest number is 0. The status stage is answered by the read-status handler. */
+        static uint8_t maxLun = 0;
+        usb_pstd_ctrl_read(1, &maxLun);
+        return;
+    }
+
     /* Is a request receive target Interface? */
     if (0 == req->index)
     {
@@ -1452,6 +1471,11 @@ void usb_peri_class_request_wnss(usb_setup_t* req)
 #if USB_CFG_CLASS_REQUEST == USB_CFG_ENABLE
 
     usb_ctrl_t ctrl;
+
+    if (usbStorageActive && (USB_STORAGE_MASS_STORAGE_RESET == (req->type & USB_BREQUEST)))
+    {
+        usbStorageHookMassStorageReset(); /* acknowledged below like any no-data request for interface 0 */
+    }
 
     /* Is a request receive target Interface? */
     if (req->index == 0)

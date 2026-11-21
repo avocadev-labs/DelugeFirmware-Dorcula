@@ -20,10 +20,10 @@
 #include "hid/display/display.h"
 #include "hid/display/oled.h"
 #include "io/usb_storage/storage_screen.h"
+#include "io/usb_storage/usb_storage_mode.h"
 #include "playback/playback_handler.h"
 #include "processing/engines/audio_engine.h"
 #include "storage/audio/audio_file_manager.h"
-#include "storage/card_ownership.h"
 
 extern "C" {
 #include "fatfs/diskio.h"
@@ -40,16 +40,23 @@ bool UsbStorageUI::opened() {
 }
 
 void UsbStorageUI::show() {
+	shown_ = storageSession().state();
 	if (display->haveOLED()) {
 		renderUIsForOled();
 	}
 	else {
-		display->setText(screenLines(session_.state()).sevenSegment);
+		display->setText(screenLines(*shown_).sevenSegment);
+	}
+}
+
+void UsbStorageUI::graphicsRoutine() {
+	if (shown_ != storageSession().state()) {
+		show();
 	}
 }
 
 void UsbStorageUI::renderOLED(deluge::hid::display::oled_canvas::Canvas& canvas) {
-	ScreenLines lines = screenLines(session_.state());
+	ScreenLines lines = screenLines(storageSession().state());
 	int32_t top = OLED_MAIN_TOPMOST_PIXEL + 2;
 	canvas.drawStringCentred("USB STORAGE", top, kTextSpacingX, kTextSpacingY);
 	canvas.drawStringCentred(lines.status, top + 14, kTextSpacingX, kTextSpacingY);
@@ -62,15 +69,13 @@ void UsbStorageUI::start() {
 	bool recording =
 	    (AudioEngine::firstRecorder != nullptr) || (audioRecorder.recordingSource > AudioInputChannel::NONE);
 
-	switch (session_.enter(cardPresent, recording)) {
-	case EntryRefusal::NO_CARD:
+	if (!cardPresent) {
 		display->displayPopup("NO SD CARD");
 		return;
-	case EntryRefusal::RECORDING:
+	}
+	if (recording) {
 		display->displayPopup("STOP RECORDING FIRST");
 		return;
-	case EntryRefusal::NONE:
-		break;
 	}
 
 	if (playbackHandler.isEitherClockActive()) {
@@ -79,16 +84,15 @@ void UsbStorageUI::start() {
 	AudioEngine::killAllVoices();
 	// The same state as a pulled card: sample streaming stops, and the reinsertion path runs when the card comes back
 	audioFileManager.setCardEjected();
-	cardGiveToHost();
+	enterStorageMode(cardPresent, recording);
 	show();
 }
 
 /// Takes the card back. The slow routine then mounts it afresh and re-validates the loaded samples, as it does when a
 /// card is put back in.
 void UsbStorageUI::leave() {
-	session_.leave();
-	cardTakeBackFromHost();
-	if (session_.wasCutOffWhileMounted()) {
+	leaveStorageMode();
+	if (storageSession().wasCutOffWhileMounted()) {
 		display->displayPopup("CARD WAS IN USE - CHECK ITS FILES");
 	}
 	close();
@@ -101,14 +105,16 @@ ActionResult UsbStorageUI::buttonAction(deluge::hid::Button b, bool on, bool inC
 		return ActionResult::REMIND_ME_OUTSIDE_CARD_ROUTINE;
 	}
 
-	if (b == SELECT_ENC && on && !session_.hostOwnsCard()) {
+	const StorageSession& session = storageSession();
+
+	if (b == SELECT_ENC && on && !session.hostOwnsCard()) {
 		start();
 	}
 	else if (b == BACK && on) {
-		if (!session_.hostOwnsCard()) {
+		if (!session.hostOwnsCard()) {
 			close(); // cancelled on the confirm screen: nothing was changed
 		}
-		else if (session_.backPressed() == BackAnswer::LEAVE) {
+		else if (session.backPressed() == BackAnswer::LEAVE) {
 			leave();
 		}
 		else {

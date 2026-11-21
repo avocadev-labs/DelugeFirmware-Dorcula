@@ -50,6 +50,7 @@
 #include "io/midi/midi_device_manager.h"
 #include "io/midi/midi_engine.h"
 #include "io/midi/midi_follow.h"
+#include "io/usb_storage/usb_storage_mode.h"
 #include "lib/printf.h" // IWYU pragma: keep this over rides printf with a non allocating version
 #include "memory/general_memory_allocator.h"
 #include "model/clip/instrument_clip.h"
@@ -583,6 +584,9 @@ void registerTasks() {
 	                                                128 / 44100., "audio  routine", RESOURCE_NONE);
 	addRepeatingTask(MidiEngine::check_incoming_usb, p++, 0.0005, 0.0005, 0.001, "check usb midi", RESOURCE_USB);
 	addRepeatingTask(usbAudioStreamRoutine, p++, 0.0005, 0.0005, 0.001, "usb audio stream", RESOURCE_USB);
+	// Serves the computer in USB storage mode; idle otherwise. It reads the card, so it waits for both resources.
+	addRepeatingTask(deluge::usb_storage::storageRoutine, p++, 0.0005, 0.0005, 0.001, "usb storage",
+	                 RESOURCE_SD | RESOURCE_USB);
 
 	// Polling both phases catches slow B-only transitions; A-edge IRQs still capture fast movement promptly.
 	encoders::EncoderTaskID = addRepeatingTask(&(encoders::interpretEncodersTask), p++, 0.001, 0.001, 0.002,

@@ -104,7 +104,8 @@ private:
 	uint32_t nextLba_ = 0;
 	uint32_t blocksLeft_ = 0;
 	uint32_t chunkBlocks_ = 0;
-	uint8_t statusWrapper_[kCommandStatusWrapperSize] = {};
+	// Word-aligned: the driver's FIFO writes move four bytes at a time
+	alignas(4) uint8_t statusWrapper_[kCommandStatusWrapperSize] = {};
 };
 
 } // namespace deluge::usb_storage

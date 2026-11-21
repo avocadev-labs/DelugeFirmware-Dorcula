@@ -33,7 +33,12 @@ Includes   <System Includes> , "Project Includes"
 #include "RZA1/system/r_typedefs.h"
 #include "RZA1/usb/r_usb_basic/r_usb_basic_if.h"
 
+#include "RZA1/usb/r_usb_basic/src/driver/inc/r_usb_extern.h"
+#include "RZA1/usb/r_usb_basic/src/driver/inc/r_usb_typedef.h"
+#include "RZA1/usb/r_usb_basic/src/hw/inc/r_usb_reg_access.h"
 #include "deluge/drivers/uart/uart.h"
+#include "deluge/io/usb_storage/storage_descriptors.h"
+#include "deluge/io/usb_storage/usb_storage_hooks.h"
 
 #define WHICH_USB_MODULE USB_IP0
 
@@ -99,6 +104,30 @@ void openUSBPeripheral(void)
     usb_err_t ret_code = R_USB_Open(&ctrl, &cfg); /* Initializes the USB module */
 
     usbCurrentlyInitialized = true;
+}
+
+// How long the pull-up stays off so that the host notices the device has gone
+#define USB_RECONNECT_GAP_MS 300
+
+void closeUSBPeripheral(void);
+
+void switchUSBPeripheralDescriptors(int storage)
+{
+    // R_USB_Close leaves the D+ pull-up on, so the host would never see the old device go. It has to be dropped
+    // while the module's clock still runs.
+    hw_usb_pclear_dprpu();
+    usb_cpu_delay_xms(USB_RECONNECT_GAP_MS);
+
+    closeUSBPeripheral();
+
+    // Close does not empty the interrupt queue: an event of the old device must not be run on the new one
+    g_usb_pstd_usb_int.wp = g_usb_pstd_usb_int.rp;
+
+    usb_descriptor.p_device   = storage ? g_storage_device : g_midi_device;
+    usb_descriptor.p_config_f = storage ? g_storage_configuration : g_midi_configuration;
+    usb_descriptor.p_string   = storage ? g_storage_string_table : g_midi_string_table;
+
+    openUSBPeripheral(); // raises the pull-up again once it finds VBUS
 }
 
 void closeUSBPeripheral(void) // You can't immediately close this after opening it - you'd better wait a little while.

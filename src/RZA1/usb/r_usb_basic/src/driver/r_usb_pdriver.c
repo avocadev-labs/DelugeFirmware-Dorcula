@@ -77,6 +77,7 @@ usb_setup_t g_usb_pstd_req_reg; /* Device Request - Request structure */
 #include "RZA1/usb/r_usb_basic/r_usb_basic_if.h"
 #include "definitions.h"
 #include "deluge/drivers/usb/userdef/r_usb_pmidi_config.h"
+#include "deluge/io/usb_storage/usb_storage_hooks.h"
 
 /***********************************************************************************************************************
  Exported global variables
@@ -109,6 +110,12 @@ static void usb_pstd_interrupt(uint16_t type, uint16_t status)
             break;
 
         case USB_INT_BRDY: // BRDY (receive finished arriving) for non-0 pipe
+            if (usbStorageActive)
+            {
+                // MIDI's handler would drain the storage OUT pipe: it uses the same pipe row
+                usb_pstd_brdy_pipe_process(status);
+                break;
+            }
             // Each handler takes only its own pipes' bits.
             usb_pstd_brdy_pipe_process_rohan_midi(status);
             usb_pstd_brdy_pipe_process_paudio(status);
@@ -119,6 +126,11 @@ static void usb_pstd_interrupt(uint16_t type, uint16_t status)
             break;
 
         case USB_INT_BEMP: // BEMP (send finished) for non-0 pipe
+            if (usbStorageActive)
+            {
+                usb_pstd_bemp_pipe_process(status);
+                break;
+            }
             usb_pstd_bemp_pipe_process_rohan_midi(status);
             usb_pstd_bemp_pipe_process_paudio(status);
             break;
@@ -1395,6 +1407,13 @@ void usb_peri_configured(usb_utr_t* ptr, uint16_t data1, uint16_t data2)
     usb_ctrl_t ctrl;
 #endif /* defined(USB_CFG_PCDC_USE) | defined(USB_CFG_PHID_USE) */
 
+    if (usbStorageActive)
+    {
+        // g_usb_peri_connected stays clear: it is what switches MIDI and USB audio on
+        usbStorageHookConfigured();
+        return;
+    }
+
     g_usb_peri_connected = USB_TRUE;
     // consoleTextIfAllBootedUp("USB"); // Added by Rohan
 
@@ -1424,6 +1443,12 @@ void usb_peri_detach(usb_utr_t* ptr, uint16_t data1, uint16_t data2)
     usb_ctrl_t ctrl;
 #endif /* defined(USB_CFG_PCDC_USE) | defined(USB_CFG_PHID_USE) */
 
+    if (usbStorageActive)
+    {
+        usbStorageHookHostGone();
+        return;
+    }
+
     g_usb_peri_connected = USB_FALSE;
     detachedAsPeripheral(USB_CFG_USE_USBIP);
 
@@ -1448,6 +1473,11 @@ void usb_peri_suspended(usb_utr_t* ptr, uint16_t data1, uint16_t data2)
     // consoleTextIfAllBootedUp("DETACHED");	// Added by Rohan. Putting this in the "detach" func didn't have the
     // desired effect, maybe because Deluge's VBUS stays on as the MCU sees it?
     //  But, deactivated cos this doesn't trigger the first time you disconnect!
+    if (usbStorageActive)
+    {
+        // An unplugged cable shows up here, not as a detach
+        usbStorageHookHostGone();
+    }
     ctrl.module = USB_CFG_USE_USBIP;
     usb_set_event(USB_STS_SUSPEND, &ctrl);
 } /* End of function usb_suspended() */
@@ -1464,6 +1494,10 @@ void usb_peri_resume(usb_utr_t* ptr, uint16_t data1, uint16_t data2)
 {
     usb_ctrl_t ctrl;
 
+    if (usbStorageActive)
+    {
+        usbStorageHookResumed();
+    }
     ctrl.module = USB_CFG_USE_USBIP;
     usb_set_event(USB_STS_RESUME, &ctrl);
 } /* End of function usb_peri_resume() */

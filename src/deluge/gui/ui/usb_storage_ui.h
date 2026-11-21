@@ -21,6 +21,7 @@
 #include "gui/ui/ui.h"
 #include "hid/button.h"
 #include "io/usb_storage/storage_session.h"
+#include <optional>
 
 /// The full-screen USB storage mode (SETTINGS > USB STORAGE). It opens on a confirm screen; SELECT hands the SD card to
 /// the computer and BACK takes it back. While the computer has the card every other button is swallowed, so nothing on
@@ -30,6 +31,7 @@ public:
 	bool opened() override;
 	ActionResult buttonAction(deluge::hid::Button b, bool on, bool inCardRoutine) override;
 	void renderOLED(deluge::hid::display::oled_canvas::Canvas& canvas) override;
+	void graphicsRoutine() override;
 	UIType getUIType() override { return UIType::USB_STORAGE; }
 
 private:
@@ -37,7 +39,8 @@ private:
 	void leave();
 	void show();
 
-	deluge::usb_storage::StorageSession session_;
+	/// The session state on the display; the computer changes the state without any button being pressed.
+	std::optional<deluge::usb_storage::SessionState> shown_;
 	uint32_t backPressedAt_ = 0; ///< audio sample time of a BACK press that was answered with "eject first"
 	bool backHeld_ = false;
 };

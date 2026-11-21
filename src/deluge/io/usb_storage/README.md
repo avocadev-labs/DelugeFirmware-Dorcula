@@ -30,6 +30,25 @@ The mode is entered from SETTINGS > USB STORAGE (`gui/menu_item/usb_storage/ente
 the audio file manager and hands it over; BACK takes it back, and the audio file manager's slow routine mounts it
 afresh and re-validates the loaded samples, as after a real reinsertion. Every other button is swallowed in between.
 
-Not here yet: the USB descriptors and endpoint handling and the task that runs the transport, so for now the screen
-stays on WAITING FOR COMPUTER and the mode is only a card hand-over and hand-back. Also missing: the unsaved-song
-check, closing the sysex file API's open files, and refreshing the browser and favourites on exit.
+## On the hardware
+
+| File | What it is |
+|---|---|
+| `storage_descriptors.h/.cpp` | The descriptor set: one Bulk-Only SCSI interface, bulk OUT 0x02 then bulk IN 0x82. The order and the even IN number are forced by the Renesas driver (see the header) |
+| `storage_device.h/.cpp` | `StorageDevice`: turns USB events into transport calls and transport steps into `StoragePort` calls; a fresh disk per session |
+| `usb_storage_hooks.h` | The C interface the Renesas driver calls while `usbStorageActive` is set |
+| `usb_storage_mode.h/.cpp` | `enterStorageMode` / `leaveStorageMode` / `storageRoutine`: the device wired to the SD card (read-only for now) and to the driver's generic transfer path on pipes 4 and 3 |
+
+Entering swaps the descriptor set (`switchUSBPeripheralDescriptors` in `RZA1/usb/USBConnection.c`): the D+ pull-up is
+dropped for 300 ms, the peripheral is closed, its interrupt queue emptied, and it is reopened with the storage
+descriptors. `g_usb_peri_connected` stays clear in storage mode, which is what keeps MIDI and USB audio off.
+
+The driver was changed in five gated places (`r_usb_pdriver.c`, `r_usb_pstdrequest.c`): endpoint events go to its
+generic handlers; configured, detach, suspend and resume go to the hooks; Get Max LUN is answered; a Mass Storage Reset
+is passed on; and CLEAR_FEATURE(HALT) leaves the halt in place while a reset is owed.
+
+The hooks only note events. `storageRoutine`, a scheduler task, acts on them, because acting means reading the card.
+
+Not here yet: writing (the card is offered read-only), the unsaved-song check, closing the sysex file API's open
+files, refreshing the browser and favourites on exit, and anything faster than the driver's 64-bytes-per-event path.
+None of the hardware side has run on a Deluge.
