@@ -1184,6 +1184,9 @@ enum class String : size_t {
 	// Preset browsing lock
 	STRING_FOR_PRESET_LOCKED_HOLD_SHIFT,
 
+	// USB storage mode
+	STRING_FOR_USB_STORAGE,
+
 	STRING_LAST
 };
 

@@ -112,6 +112,7 @@ add_executable(UnitTests
         remote_preset_step_tests.cpp
         usb_storage_tests.cpp
         usb_storage_session_tests.cpp
+        usb_storage_screen_tests.cpp
         usb_write_progress_tests.cpp
         sample_marker_moves_tests.cpp
 )

@@ -226,6 +226,7 @@
 #include "gui/menu_item/unpatched_param/pan.h"
 #include "gui/menu_item/usb_audio/routing.h"
 #include "gui/menu_item/usb_audio/routing_list.h"
+#include "gui/menu_item/usb_storage/enter.h"
 #include "gui/menu_item/voice/polyphony.h"
 #include "gui/menu_item/voice/portamento.h"
 #include "gui/menu_item/voice/priority.h"
@@ -1964,6 +1965,8 @@ PLACE_SDRAM_BSS usb_audio::ReturnLevel usbAudioReturnLevelMenu{STRING_FOR_USB_RE
 PLACE_SDRAM_BSS usb_audio::Compensation usbAudioCompensationMenu{STRING_FOR_USB_COMPENSATION,
                                                                  STRING_FOR_USB_COMPENSATION};
 
+PLACE_SDRAM_BSS deluge::gui::menu_item::usb_storage::Enter usbStorageMenu{STRING_FOR_USB_STORAGE};
+
 PLACE_SDRAM_BSS Submenu usbAudioSettingsMenu{
     STRING_FOR_USB_AUDIO,
     STRING_FOR_USB_AUDIO,
@@ -1987,6 +1990,7 @@ PLACE_SDRAM_BSS Submenu settingsRootMenu{
         &cvSelectionMenu,
         &gateSelectionMenu,
         &usbAudioSettingsMenu,
+        &usbStorageMenu,
         &triggerClockMenu,
         &midiMenu,
         &defaultsSubmenu,
