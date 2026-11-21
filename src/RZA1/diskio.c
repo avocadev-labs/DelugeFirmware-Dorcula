@@ -38,10 +38,14 @@
 #include "RZA1/system/rza_io_regrw.h"
 #include "deluge/deluge.h"
 #include "deluge/drivers/uart/uart.h"
+#include "deluge/storage/card_ownership.h"
 #include "diskio.h"
 #include "ff.h"
 
 uint8_t currentlyAccessingCard = 0;
+
+// Set while a computer owns the card (USB storage mode); see deluge/storage/card_ownership.h
+static uint8_t cardOwnedByHost = 0;
 
 #define _USE_WRITE 1 /* 1: Enable disk_write function */
 #define _USE_IOCTL 1 /* 1: Enable disk_ioctl fucntion */
@@ -78,6 +82,9 @@ DRESULT disk_read(BYTE pdrv, /* Physical drive nmuber (0) */
 {
     logAudioAction("disk_read");
 
+    if (cardOwnedByHost)
+        return RES_NOTRDY;
+
     loadAnyEnqueuedClustersRoutine(); // Always ensure SD streaming is fulfilled before anything else
 
     DRESULT result = disk_read_without_streaming_first(pdrv, buff, sector, count);
@@ -97,6 +104,8 @@ BYTE diskStatus = STA_NOINIT;
 DSTATUS disk_status(BYTE pdrv /* Physical drive nmuber to identify the drive */
 )
 {
+    if (cardOwnedByHost)
+        return diskStatus | STA_NOINIT;
     return diskStatus;
 }
 
@@ -133,6 +142,10 @@ uint32_t initializationWorkArea[SD_SIZE_OF_INIT / sizeof(uint32_t)];
 DSTATUS disk_initialize(BYTE pdrv /* Physical drive nmuber to identify the drive */
 )
 {
+    // The computer has the card: re-initialising it now would pull it out from under a transfer
+    if (cardOwnedByHost)
+        return diskStatus | STA_NOINIT;
+
     // If no card, return early
     if (diskStatus & STA_NODISK)
         return SD_ERR_NO_CARD;
@@ -193,6 +206,10 @@ DRESULT disk_read_without_streaming_first(BYTE pdrv, /* Physical drive nmuber to
 
     BYTE err;
 
+    // Sample streaming reads through here by raw sector address: it must stop too
+    if (cardOwnedByHost)
+        return RES_NOTRDY;
+
     if (currentlyAccessingCard)
     {
         // Operatricks got! But I think I fixed.
@@ -238,6 +255,9 @@ DRESULT disk_write(BYTE pdrv, /* Physical drive nmuber to identify the drive */
 )
 {
 
+    if (cardOwnedByHost)
+        return RES_NOTRDY;
+
     loadAnyEnqueuedClustersRoutine(); // Always ensure SD streaming is fulfilled before anything else
 
     BYTE err;
@@ -279,7 +299,7 @@ DRESULT disk_ioctl(BYTE pdrv, /* Physical drive nmuber (0..) */
 
     if (pdrv)
         return RES_PARERR;
-    if (diskStatus & STA_NOINIT)
+    if (cardOwnedByHost || (diskStatus & STA_NOINIT))
         return RES_NOTRDY;
 
     switch (cmd)
@@ -290,6 +310,63 @@ DRESULT disk_ioctl(BYTE pdrv, /* Physical drive nmuber (0..) */
         default:
             return RES_PARERR;
     }
+}
+
+/*-----------------------------------------------------------------------*/
+/* Card ownership (USB storage mode)                                     */
+/*-----------------------------------------------------------------------*/
+
+void cardGiveToHost(void)
+{
+    cardOwnedByHost = 1;
+}
+
+void cardTakeBackFromHost(void)
+{
+    cardOwnedByHost = 0;
+    // Keep "no disk" if the card was pulled meanwhile; otherwise just force a fresh mount
+    diskStatus |= STA_NOINIT;
+}
+
+int cardIsOwnedByHost(void)
+{
+    return cardOwnedByHost;
+}
+
+int hostCardRead(uint8_t* buffer, uint32_t sector, uint32_t count)
+{
+    // A transfer already running is not interrupted and not frozen on: the computer simply retries
+    if (!cardOwnedByHost || currentlyAccessingCard)
+        return 1;
+
+    currentlyAccessingCard = 1;
+    int error              = sd_read_sect(SD_PORT, buffer, sector, count);
+    currentlyAccessingCard = 0;
+    return error;
+}
+
+int hostCardWrite(const uint8_t* buffer, uint32_t sector, uint32_t count)
+{
+    if (!cardOwnedByHost || currentlyAccessingCard)
+        return 1;
+
+    currentlyAccessingCard = 1;
+    int error              = sd_write_sect(SD_PORT, buffer, sector, count, SD_WRITE_OVERWRITE);
+    currentlyAccessingCard = 0;
+    return error;
+}
+
+uint32_t hostCardSectorCount(void)
+{
+    unsigned long sectors = 0;
+    if (sd_get_size(SD_PORT, &sectors, 0) != 0)
+        return 0;
+    return sectors;
+}
+
+int hostCardIsWriteProtected(void)
+{
+    return sd_iswp(SD_PORT);
 }
 
 DWORD get_fattime(void)
