@@ -37,7 +37,9 @@ ClearSong clearSong{};
 
 char const* ClearSong::getTitle() {
 	using enum l10n::String;
-	return l10n::get(STRING_FOR_CLEAR_SONG_QMARK);
+	// Asked as "New song?": confirming starts a new song with its own file. The song on the card is not touched;
+	// only edits that were never saved are lost, which is why this still asks.
+	return l10n::get(STRING_FOR_NEW_SONG_QMARK);
 }
 
 std::span<char const*> ClearSong::getOptions() {

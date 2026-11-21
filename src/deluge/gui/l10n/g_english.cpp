@@ -153,7 +153,7 @@ PLACE_SDRAM_DATA Language english{
         {STRING_FOR_DELETE_QMARK, "Delete?"},
         {STRING_FOR_SAMPLES, "Sample(s)"},
         {STRING_FOR_LOAD_FILES, "Load file(s)"},
-        {STRING_FOR_CLEAR_SONG_QMARK, "Clear song?"},
+        {STRING_FOR_NEW_SONG_QMARK, "New song?"},
         {STRING_FOR_LOAD_PRESET, "Load preset"},
         {STRING_FOR_OVERWRITE_QMARK, "Overwrite?"},
         {STRING_FOR_LEFT_INPUT, "Left input"},
