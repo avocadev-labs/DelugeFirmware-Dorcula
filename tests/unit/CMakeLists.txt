@@ -78,6 +78,8 @@ file(GLOB_RECURSE deluge_SOURCES
         ../../src/deluge/io/usb_storage/scsi_disk.cpp
         ../../src/deluge/io/usb_storage/bulk_only_transport.cpp
         ../../src/deluge/io/usb_storage/storage_session.cpp
+        ../../src/deluge/io/usb_storage/storage_device.cpp
+        ../../src/deluge/io/usb_storage/storage_descriptors.cpp
 )
 
 add_executable(UnitTests
@@ -113,6 +115,7 @@ add_executable(UnitTests
         usb_storage_tests.cpp
         usb_storage_session_tests.cpp
         usb_storage_screen_tests.cpp
+        usb_storage_device_tests.cpp
         usb_write_progress_tests.cpp
         sample_marker_moves_tests.cpp
 )

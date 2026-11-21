@@ -67,6 +67,9 @@ public:
 	/// The class request Bulk-Only Mass Storage Reset arrived: forget the command in progress.
 	TransportStep massStorageReset() { return start(); }
 
+	/// @return Whether a broken command halted both endpoints and only a Bulk-Only Mass Storage Reset recovers.
+	[[nodiscard]] bool awaitsReset() const { return state_ == State::AWAITING_RESET; }
+
 private:
 	enum class State : uint8_t {
 		AWAITING_COMMAND,

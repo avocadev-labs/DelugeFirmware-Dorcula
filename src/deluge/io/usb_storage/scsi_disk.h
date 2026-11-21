@@ -96,6 +96,10 @@ public:
 
 	[[nodiscard]] const Sense& sense() const { return sense_; }
 
+	/// @return How many blocks have been read or written since the disk was made (wraps around): a change means the
+	/// host is using the medium.
+	[[nodiscard]] uint32_t blocksTransferred() const { return blocksTransferred_; }
+
 private:
 	[[nodiscard]] bool isReady() { return !ejected_ && device_.blockCount() > 0; }
 	ScsiPlan fail(const Sense& sense);
@@ -105,6 +109,7 @@ private:
 	Sense sense_{};
 	bool ejected_ = false;
 	bool removalPrevented_ = false;
+	uint32_t blocksTransferred_ = 0;
 };
 
 } // namespace deluge::usb_storage

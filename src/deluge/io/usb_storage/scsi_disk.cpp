@@ -196,6 +196,7 @@ ScsiPlan ScsiDisk::begin(const uint8_t* cdb, uint8_t cdbLength, uint8_t* reply, 
 
 bool ScsiDisk::readBlocks(uint32_t lba, uint32_t count, uint8_t* destination) {
 	if (device_.read(lba, count, destination)) {
+		blocksTransferred_ += count;
 		return true;
 	}
 	sense_ = sense::kReadError;
@@ -204,6 +205,7 @@ bool ScsiDisk::readBlocks(uint32_t lba, uint32_t count, uint8_t* destination) {
 
 bool ScsiDisk::writeBlocks(uint32_t lba, uint32_t count, const uint8_t* source) {
 	if (device_.write(lba, count, source)) {
+		blocksTransferred_ += count;
 		return true;
 	}
 	sense_ = sense::kWriteError;
