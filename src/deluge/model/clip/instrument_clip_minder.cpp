@@ -41,6 +41,7 @@
 #include "model/action/action_logger.h"
 #include "model/clip/clip_instance.h"
 #include "model/clip/instrument_clip.h"
+#include "model/clip/preset_browse_lock.h"
 #include "model/consequence/consequence.h"
 #include "model/instrument/cv_instrument.h"
 #include "model/instrument/midi_instrument.h"
@@ -100,10 +101,17 @@ void InstrumentClipMinder::selectEncoderAction(int32_t offset) {
 			drawMIDIControlNumber(newCC, automationExists);
 		}
 	}
-	// A bumped SELECT would swap the preset and wipe the undo history, so presets only change with SHIFT held
-	else if (Buttons::isShiftButtonPressed()) {
-		// A quick SHIFT + turn must not leave shift stuck on release
-		Buttons::ignoreCurrentShiftForSticky();
+	else if (isPresetBrowsingLocked(getCurrentOutputType(), Buttons::isShiftButtonPressed())) {
+		// Preset navigation only acts in this mode, so only here is there a refused turn to explain
+		if (currentUIMode == UI_MODE_NONE) {
+			display->displayPopup(deluge::l10n::get(deluge::l10n::String::STRING_FOR_PRESET_LOCKED_HOLD_SHIFT));
+		}
+	}
+	else {
+		if (Buttons::isShiftButtonPressed()) {
+			// A quick SHIFT + turn must not leave shift stuck on release
+			Buttons::ignoreCurrentShiftForSticky();
+		}
 		view.navigateThroughPresetsForInstrumentClip(offset, modelStack);
 	}
 }

@@ -1047,6 +1047,7 @@ PLACE_SDRAM_DATA Language english{
         {STRING_FOR_USB_TRACK_MONO, "Mono"},
         {STRING_FOR_USB_TRACK_STEREO, "Stereo"},
         {STRING_FOR_USB_RESET_ROUTING, "Reset Routing"},
+        {STRING_FOR_PRESET_LOCKED_HOLD_SHIFT, "LOCKED - HOLD SHIFT"},
     },
 };
 } // namespace deluge::l10n::built_in

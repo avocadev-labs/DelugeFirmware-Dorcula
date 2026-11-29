@@ -598,6 +598,7 @@ PLACE_SDRAM_DATA Language seven_segment{
         {STRING_FOR_USB_TRACK_MONO, "MONO"},
         {STRING_FOR_USB_TRACK_STEREO, "STER"},
         {STRING_FOR_USB_RESET_ROUTING, "RSET"},
+        {STRING_FOR_PRESET_LOCKED_HOLD_SHIFT, "LOCK"},
     },
     &built_in::english,
 };
