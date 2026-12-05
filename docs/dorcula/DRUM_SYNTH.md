@@ -110,6 +110,11 @@ The rows come from `DRUM_MACHINE` in `scripts/dorcula/make_drum_synth_kit.py`, w
 `src/deluge/processing/drum_synth/drum_machine_rows.h`; rerun it after changing a preset. Host tests check that every
 row plays and ends, and that its values are in range.
 
+## Drum piano
+
+The **Drum Piano** kit keyboard layout plays one kit row per pad row: PITCH pads play a drum chromatically (chords on
+Poly rows), PRESET pads load the presets above into a drum-synth row. See [DRUM_PIANO.md](DRUM_PIANO.md).
+
 ## How it's built
 
 | Part | Where |
