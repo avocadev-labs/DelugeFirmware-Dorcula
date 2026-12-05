@@ -214,6 +214,11 @@ TEST(DrumPresetsTest, userPresetListIsSortedAndCapped) {
 	while (list->count < ds::kMaxUserPresets) {
 		CHECK(list->add("x"));
 	}
-	CHECK(!list->add("one more"));
+	// Full: a name sorting after everything is left out, an earlier one pushes the last out
+	CHECK(!list->add("zz last"));
+	CHECK(list->add("Aardvark"));
+	LONGS_EQUAL(ds::kMaxUserPresets, list->count);
+	STRCMP_EQUAL("Aardvark", list->names[1].data()); // after "a name far...": space sorts first
+	STRCMP_EQUAL("x", list->names[ds::kMaxUserPresets - 1].data());
 	delete list;
 }

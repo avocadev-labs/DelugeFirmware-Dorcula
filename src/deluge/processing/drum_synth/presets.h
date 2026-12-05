@@ -90,8 +90,17 @@ struct UserPresetList {
 	std::array<PresetName, kMaxUserPresets> names{};
 
 	void clear() { count = 0; }
-	/// Adds a name, keeping the list sorted (case-insensitive, as the Deluge's browsers sort). False if full.
+	/// Adds a name, keeping the list sorted (case-insensitive, as the Deluge's browsers sort). When full, a name
+	/// that sorts earlier replaces the last one; false if the name wasn't kept.
 	bool add(const char* name);
 };
+
+/// Reads the category's folder into `list`. A missing folder is an empty list.
+Error readUserPresetList(Category category, UserPresetList& list);
+/// Loads a user preset file into `patch`
+Error loadUserPreset(Category category, const char* name, Patch& patch);
+/// Saves `patch` as a new user preset of the category, under the first userPresetName() not on the card. Never
+/// replaces a file. `savedName` gets the name used.
+Error saveUserPreset(Category category, const Patch& patch, PresetName& savedName);
 
 } // namespace deluge::drum_synth
