@@ -1165,8 +1165,9 @@ enum class ClipType {
 
 enum class LaunchStyle { DEFAULT, FILL, ONCE };
 
-enum class StartupSongMode { BLANK, TEMPLATE, LASTOPENED, LASTSAVED };
-constexpr auto kNumStartupSongMode = util::to_underlying(StartupSongMode::LASTSAVED) + 1;
+// New modes go at the end: the mode is saved as its number, and firmware that doesn't know a number starts blank
+enum class StartupSongMode { BLANK, TEMPLATE, LASTOPENED, LASTSAVED, INSTANT_RESUME };
+constexpr auto kNumStartupSongMode = util::to_underlying(StartupSongMode::INSTANT_RESUME) + 1;
 
 /// @brief What the screensaver shows once the idle timeout expires. OLED only.
 ///
