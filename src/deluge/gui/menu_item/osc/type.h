@@ -105,14 +105,13 @@ public:
 		drum_synth::leaveDrumSynthIfActive(newValue);
 		soundEditor.currentSound->sources[sourceId_].setOscType(newValue);
 
-		// Patch cable acceptance depends on these types (pulse width; the drum synth's macros)
+		// Patch cable acceptance depends on these types (pulse width; the drum synth's params)
 		if (oldValue == OscType::SQUARE || newValue == OscType::SQUARE || oldValue == OscType::DRUM_SYNTH
 		    || newValue == OscType::DRUM_SYNTH) {
 			soundEditor.currentSound->setupPatchingForAllParamManagers(currentSong);
 		}
 
-		// Becoming a drum synth: point the macros (which borrow OSC1's pulse width and wave index, and the FM
-		// feedback params) at the patch, and make ENV1 a gate
+		// Becoming a drum synth: point the macros (params::LOCAL_DRUM_*) at the patch, and make ENV1 a gate
 		if (newValue == OscType::DRUM_SYNTH && oldValue != OscType::DRUM_SYNTH) {
 			drum_synth::initSoundForDrumSynth(false);
 			deluge::drum_synth::assignKnobs(*soundEditor.currentSound);

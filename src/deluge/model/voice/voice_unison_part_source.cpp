@@ -82,7 +82,8 @@ bool VoiceUnisonPartSource::noteOn(Voice* voice, Source* source, VoiceSamplePlay
 		dxVoice->init(*patch, voice->noteCodeAfterArpeggiation, velocity);
 	}
 	else if (synthMode != SynthMode::FM && source->oscType == OscType::DRUM_SYNTH) [[unlikely]] {
-		// A restarted voice (mono, or a retrigger) keeps its drum-synth voice and restarts it, as the LXR does
+		// A restarted voice (mono, or a retrigger) keeps its drum-synth voice (unassign() left it) and restarts it,
+		// so the new hit takes over from the one still sounding
 		if (drumSynthVoice == nullptr) {
 			drumSynthVoice = deluge::drum_synth::acquireVoice();
 			if (drumSynthVoice == nullptr) {
@@ -112,7 +113,7 @@ bool VoiceUnisonPartSource::noteOn(Voice* voice, Source* source, VoiceSamplePlay
 	return true;
 }
 
-void VoiceUnisonPartSource::unassign(bool deletingSong) {
+void VoiceUnisonPartSource::unassign(bool deletingSong, bool restarting) {
 	active = false;
 	if (voiceSample != nullptr) {
 		voiceSample->beenUnassigned(deletingSong);
@@ -125,7 +126,7 @@ void VoiceUnisonPartSource::unassign(bool deletingSong) {
 		dxVoice = nullptr;
 	}
 
-	if (drumSynthVoice != nullptr) {
+	if (drumSynthVoice != nullptr && !restarting) {
 		deluge::drum_synth::releaseVoice(drumSynthVoice);
 		drumSynthVoice = nullptr;
 	}

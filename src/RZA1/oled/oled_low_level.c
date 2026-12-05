@@ -156,9 +156,10 @@ void oledSelectingComplete()
     RSPI(SPI_CHANNEL_OLED_MAIN).SPBFCR.BYTE = 0b01100000;         // 0b00100000;
     // DMACn(OLED_SPI_DMA_CHANNEL).CHCFG_n = 0b00000000001000000000001001101000 | (OLED_SPI_DMA_CHANNEL & 7);
 
-    int transferSize                      = (OLED_MAIN_HEIGHT_PIXELS >> 3) * OLED_MAIN_WIDTH_PIXELS;
+    int transferSize                      = OLED_FRAME_BYTES;
     DMACn(OLED_SPI_DMA_CHANNEL).N0TB_n    = transferSize; // TODO: only do this once?
-    uint32_t dataAddress                  = (uint32_t)oledFrameQueue[oledFrameQueueReadPos];
+    oledFrameInFlight                     = oledFrameQueue[oledFrameQueueReadPos];
+    uint32_t dataAddress                  = (uint32_t)oledFrameInFlight;
     DMACn(OLED_SPI_DMA_CHANNEL).N0SA_n    = dataAddress;
     oledFrameQueue[oledFrameQueueReadPos] = NULL;
     oledFrameQueueReadPos                 = (oledFrameQueueReadPos + 1) & (OLED_FRAME_QUEUE_SIZE - 1);
@@ -239,6 +240,7 @@ void sendSPITransferFromQueue()
 void oledTransferComplete(uint32_t int_sense)
 {
     oledDmaWatchdogArmed = false;
+    oledFrameInFlight    = NULL;
 
     // If there's another frame queued, just go ahead - unless a CV word is waiting, in which case we
     // deselect so the CV can slip in ahead of the next frame.

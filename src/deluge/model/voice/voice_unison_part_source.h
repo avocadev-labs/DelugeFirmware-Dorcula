@@ -38,7 +38,9 @@ public:
 	~VoiceUnisonPartSource();
 	bool noteOn(Voice* voice, Source* source, VoiceSamplePlaybackGuide* voiceSource, uint32_t samplesLate,
 	            uint32_t oscPhase, bool resetEverything, SynthMode synthMode, uint8_t velocity);
-	void unassign(bool deletingSong);
+	/// `restarting`: the voice is about to play a new note (Sound::noteOnPostArpeggiator reusing it), so a drum-synth
+	/// voice is kept, letting its new hit take over from the one still sounding instead of cutting it off
+	void unassign(bool deletingSong, bool restarting = false);
 	bool getPitchAndSpeedParams(Source* source, VoiceSamplePlaybackGuide* voiceSource, uint32_t* phaseIncrement,
 	                            uint32_t* timeStretchRatio, uint32_t* noteLengthInSamples);
 	uint32_t getSpeedParamForNoSyncing(Source* source, int32_t phaseIncrement, int32_t pitchAdjustNeutralValue);

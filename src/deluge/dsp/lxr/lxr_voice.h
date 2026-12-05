@@ -65,6 +65,10 @@ struct Patch {
 		DECIMATION,         // VOICE_DECIMATIONx, 127 = full rate
 		PWM_AMOUNT,         // CC2_PWM_x
 		VELOCITY_TO_VOLUME, // CC2_VOLUME_MOD_ON_OFFx
+		// Not LXR parameters and not read by the voice: the fields the Deluge's two modulation slots play (field + 1,
+		// 0 = off), kept here so they're saved and copied with the rest of the patch
+		MOD_A_TARGET,
+		MOD_B_TARGET,
 		kNumParams
 	};
 
@@ -79,6 +83,9 @@ struct Patch {
 	static uint8_t maxValue(Id id);
 	/// Whether the parameter does anything for the model
 	static bool isUsed(Model model, Id id);
+	/// Whether the voice takes a Modulation offset for the parameter. The rest (waveforms, coarse tunings, filter type,
+	/// transient, repeat count, switches) only change in steps, so they're never modulated.
+	static bool isContinuous(Id id);
 	/// Short name used when saving
 	static const char* name(Id id);
 
@@ -86,23 +93,22 @@ struct Patch {
 	static Patch init(Model model);
 };
 
-/// Continuous offsets that the Deluge's patched params add on top of a Patch, in units of the 0-127 scale. All 0
-/// means "the patch as stored".
+/// Continuous offsets that the Deluge's patched params add to a Patch, per field, in units of the 0-127 scale. All 0
+/// means "the patch as stored". Only Patch::isContinuous() fields are read; the result is clamped to 0-127.
 struct Modulation {
-	float fmAmount = 0;
-	float pitchAmount = 0;
-	float decay = 0;
-	float filterFreq = 0;
-	float transientVolume = 0;
-	float drive = 0;
+	std::array<float, Patch::kNumParams> offset{};
 
+	float operator[](Patch::Id id) const { return offset[id]; }
+	float& operator[](Patch::Id id) { return offset[id]; }
 	bool operator==(const Modulation&) const = default;
 };
 
 class Voice {
 public:
 	/// Start a hit. Resets the voice the way the LXR does on a trigger (envelope phases, oscillator phases,
-	/// filter state) and applies the patch.
+	/// filter state) and applies the patch. If a hit is still sounding, its next block is faded out under the new
+	/// hit's first block (kBlockSize samples, one control period) instead of being cut to zero in one sample: that
+	/// cut was a second attack on top of the new hit's own, heard as a flam on adjacent steps.
 	void trigger(const Patch& patch, uint8_t velocity, const Modulation& mod = {});
 
 	/// Renders `n` samples, generating a 64-sample block whenever the previous one is used up. `pitch` is the
@@ -114,7 +120,7 @@ public:
 	void render(int16_t* out, int32_t n, const Patch& patch, const Modulation& mod, float pitch);
 
 	/// Whether the hit has ended (amp envelope finished, last block played)
-	[[nodiscard]] bool finished() const { return done_ && blockPos_ >= kBlockSize; }
+	[[nodiscard]] bool finished() const { return done_ && blockPos_ >= kBlockSize && tailPos_ >= kBlockSize; }
 
 	/// One block, for tests that compare with the LXR block by block
 	void renderBlockForTest(int16_t* out, const Patch& patch, const Modulation& mod, float pitch) {
@@ -165,6 +171,13 @@ private:
 
 	alignas(4) int16_t block_[kBlockSize]{};
 	int32_t blockPos_ = kBlockSize;
+
+	// The previous hit's next block, faded out over the start of the new one (see trigger())
+	int16_t tail_[kBlockSize]{};
+	int32_t tailPos_ = kBlockSize;
+	bool started_ = false; // triggered before, so a hit may still be sounding
+	void renderHit(int16_t* out, int32_t n, const Patch& patch, const Modulation& mod, float pitch);
+	void mixTail(int16_t* out, int32_t n);
 
 	// What apply() last ran with: re-applying identical settings is skipped (it's about 17 instructions a sample)
 	Patch appliedPatch_{};

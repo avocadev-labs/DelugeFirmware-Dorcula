@@ -50,6 +50,7 @@
 #include "modulation/patch/patcher.h"
 #include "playback/playback_handler.h"
 #include "processing/drum_synth/drum_synth.h"
+#include "processing/drum_synth/machines.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/sound/sound_instrument.h"
 #include "storage/audio/audio_file_manager.h"
@@ -220,6 +221,39 @@ void Sound::setupAsSample(ParamManagerForTimeline* paramManager) {
 	setupDefaultExpressionPatching(paramManager);
 
 	doneReadingFromFile();
+}
+
+Error Sound::setupAsDrumSynth(ParamManagerForTimeline* paramManager, const deluge::dsp::lxr::Patch& patch) {
+	sources[0].setOscType(OscType::DRUM_SYNTH);
+	if (sources[0].drumSynthPatch == nullptr) {
+		return Error::INSUFFICIENT_RAM;
+	}
+	*sources[0].drumSynthPatch = patch;
+	lpfMode = FilterMode::TRANSISTOR_24DB;
+
+	PatchedParamSet* patchedParams = paramManager->getPatchedParamSet();
+	patchedParams->params[params::LOCAL_OSC_B_VOLUME].setCurrentValueBasicForSetup(-2147483648);
+	patchedParams->params[params::LOCAL_LPF_RESONANCE].setCurrentValueBasicForSetup(-2147483648);
+	patchedParams->params[params::LOCAL_LPF_FREQ].setCurrentValueBasicForSetup(2147483647);
+	// The drum-synth envelope shapes the hit; ENV1 only gates it, so a shorter release can cut it on note-off
+	patchedParams->params[params::LOCAL_ENV_0_ATTACK].setCurrentValueBasicForSetup(-2147483648);
+	patchedParams->params[params::LOCAL_ENV_0_SUSTAIN].setCurrentValueBasicForSetup(2147483647);
+	patchedParams->params[params::LOCAL_ENV_0_RELEASE].setCurrentValueBasicForSetup(2147483647);
+	for (int32_t i = 0; i < deluge::drum_synth::kNumMacros; i++) {
+		const auto macro = static_cast<deluge::drum_synth::Macro>(i);
+		patchedParams->params[deluge::drum_synth::macroParam(macro)].setCurrentValueBasicForSetup(
+		    deluge::drum_synth::macroPresetValue(patch[deluge::drum_synth::macroField(macro, patch)]));
+	}
+
+	// Half the usual velocity cable, as the example kit has it: the LXR's own velocity switch stays off
+	paramManager->getPatchCableSet()->numPatchCables = 1;
+	paramManager->getPatchCableSet()->patchCables[0].setup(PatchSource::VELOCITY, params::LOCAL_VOLUME,
+	                                                       getParamFromUserValue(params::PATCH_CABLE, 25));
+
+	deluge::drum_synth::assignKnobs(*this);
+	setupDefaultExpressionPatching(paramManager);
+	doneReadingFromFile();
+	return Error::NONE;
 }
 
 void Sound::setupAsDefaultSynth(ParamManager* paramManager) {
@@ -1353,13 +1387,6 @@ PatchCableAcceptance Sound::maySourcePatchToParam(PatchSource s, uint8_t p, Para
 
 	PatchedParamSet* patchedParams = paramManager->getPatchedParamSet();
 
-	// A drum-synth OSC1 plays six patch settings from params that would otherwise only apply to FM synth mode or to
-	// other oscillator types (see drum_synth::kMacroSlots): let cables reach them
-	if (sources[0].oscType == OscType::DRUM_SYNTH && synthMode != SynthMode::FM && p != 255
-	    && deluge::drum_synth::isMacroParam(p)) {
-		return PatchCableAcceptance::ALLOWED;
-	}
-
 	switch (p) {
 	case params::GLOBAL_NONE:
 		return PatchCableAcceptance::DISALLOWED;
@@ -1372,6 +1399,16 @@ PatchCableAcceptance Sound::maySourcePatchToParam(PatchSource s, uint8_t p, Para
 		           && s != PatchSource::SIDECHAIN)
 		           ? PatchCableAcceptance::ALLOWED
 		           : PatchCableAcceptance::DISALLOWED;
+
+	case params::LOCAL_DRUM_FM:
+	case params::LOCAL_DRUM_SWEEP:
+	case params::LOCAL_DRUM_DECAY:
+	case params::LOCAL_DRUM_TONE:
+	case params::LOCAL_DRUM_CLICK:
+	case params::LOCAL_DRUM_DRIVE:
+	case params::LOCAL_DRUM_MOD_A:
+	case params::LOCAL_DRUM_MOD_B:
+		return playsDrumSynth() ? PatchCableAcceptance::ALLOWED : PatchCableAcceptance::DISALLOWED;
 
 	case params::LOCAL_OSC_A_PHASE_WIDTH:
 		if (getSynthMode() == SynthMode::FM) {
@@ -1650,7 +1687,7 @@ void Sound::noteOnPostArpeggiator(ModelStackWithSoundFlags* modelStack, int32_t 
 					it = voices_.erase(it);
 					continue; // `it` increment happened on the line above, immediately continue the loop
 				}
-				voice->unassignStuff(false);
+				voice->unassignStuff(false, true); // it plays the new note next
 				voiceToReuse = &voice;
 			}
 			it++;
@@ -3441,6 +3478,15 @@ Error Sound::readSourceFromFile(Deserializer& reader, int32_t s, ParamManagerFor
 			}
 			reader.exitTag("drumSynthPatch");
 		}
+		else if (!strcmp(tagName, "drumSynthMachines")) {
+			deluge::drum_synth::MachineBank* bank = source->ensureDrumMachineBank();
+			if (bank != nullptr) {
+				uint8_t bytes[deluge::drum_synth::kMachineBankMaxBytes];
+				int len = reader.readTagOrAttributeValueHexBytes(bytes, sizeof bytes);
+				deluge::drum_synth::readMachineBank({bytes, static_cast<size_t>(std::max(len, 0))}, *bank);
+			}
+			reader.exitTag("drumSynthMachines");
+		}
 		/*
 		else if (!strcmp(tagName, "sampleSync")) {
 		    source->sampleSync = stringToBool(reader.readTagContents());
@@ -3793,6 +3839,12 @@ void Sound::writeSourceToFile(Serializer& writer, int32_t s, char const* tagName
 			if (source->drumSynthPatch != nullptr) {
 				deluge::drum_synth::writePatch(writer, *source->drumSynthPatch);
 			}
+			// Only sounds whose machine was changed have a bank: other sounds save as before
+			if (source->drumMachineBank != nullptr) {
+				uint8_t bytes[deluge::drum_synth::kMachineBankMaxBytes];
+				const int32_t len = deluge::drum_synth::writeMachineBank(*source->drumMachineBank, bytes);
+				writer.writeAttributeHexBytes("drumSynthMachines", bytes, len);
+			}
 			goto justCloseTag;
 		}
 		else {
@@ -3883,6 +3935,11 @@ bool Sound::readParamTagFromFile(Deserializer& reader, char const* tagName, Para
 	else if (!strcmp(tagName, "waveFold")) {
 		patchedParams->readParam(reader, patchedParamsSummary, params::LOCAL_FOLD, readAutomationUpToPos);
 		reader.exitTag("waveFold");
+	}
+	else if (const params::ParamType p = params::fileStringToParam(params::Kind::PATCHED, tagName, true);
+	         deluge::drum_synth::isDrumSynthParam(p)) {
+		patchedParams->readParam(reader, patchedParamsSummary, p, readAutomationUpToPos);
+		reader.exitTag(tagName);
 	}
 
 	else if (!strcmp(tagName, "envelope1")) {
@@ -4161,6 +4218,12 @@ void Sound::writeParamsToFile(Serializer& writer, ParamManager* paramManager, bo
 	patchedParams->writeParamAsAttribute(writer, "hpfMorph", params::LOCAL_HPF_MORPH, writeAutomation);
 
 	patchedParams->writeParamAsAttribute(writer, "waveFold", params::LOCAL_FOLD, writeAutomation);
+
+	// Drum synth: only written when set, so other sounds' files don't change
+	for (int32_t p = params::LOCAL_DRUM_FM; p <= params::LOCAL_DRUM_MOD_B; p++) {
+		patchedParams->writeParamAsAttribute(writer, params::paramNameForFile(params::Kind::PATCHED, p), p,
+		                                     writeAutomation, true);
+	}
 
 	writer.writeOpeningTagEnd();
 

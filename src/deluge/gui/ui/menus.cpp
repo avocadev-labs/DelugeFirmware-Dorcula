@@ -65,6 +65,7 @@
 #include "gui/menu_item/drum/init_voice.h"
 #include "gui/menu_item/drum/voice_defaults.h"
 #include "gui/menu_item/drum_synth/drum_synth.h"
+#include "gui/menu_item/drum_synth/presets.h"
 #include "gui/menu_item/dx/browse.h"
 #include "gui/menu_item/dx/engine_select.h"
 #include "gui/menu_item/dx/global_params.h"
@@ -227,7 +228,8 @@
 #include "gui/menu_item/unison/stereoSpread.h"
 #include "gui/menu_item/unpatched_param.h"
 #include "gui/menu_item/unpatched_param/pan.h"
-#include "gui/menu_item/usb/audio.h"
+#include "gui/menu_item/usb_audio/routing.h"
+#include "gui/menu_item/usb_audio/routing_list.h"
 #include "gui/menu_item/voice/polyphony.h"
 #include "gui/menu_item/voice/portamento.h"
 #include "gui/menu_item/voice/priority.h"
@@ -1048,17 +1050,6 @@ PLACE_SDRAM_BSS Submenu recordSubmenu{
 PLACE_SDRAM_BSS sample::browser_preview::Mode sampleBrowserPreviewModeMenu{STRING_FOR_SAMPLE_PREVIEW};
 
 PLACE_SDRAM_BSS flash::Status flashStatusMenu{STRING_FOR_PLAY_CURSOR};
-PLACE_SDRAM_BSS usb::Audio usbAudioEnabledMenu{STRING_FOR_ENABLED, STRING_FOR_USB_AUDIO};
-PLACE_SDRAM_BSS usb::DirectMonitoring usbAudioInputMenu{STRING_FOR_INPUT, STRING_FOR_USB_INPUT};
-PLACE_SDRAM_BSS usb::OutputSource usbAudioOutputMenu{STRING_FOR_OUTPUT, STRING_FOR_USB_OUTPUT};
-PLACE_SDRAM_BSS Submenu usbAudioMenu{
-    STRING_FOR_USB_AUDIO,
-    {
-        &usbAudioEnabledMenu,
-        &usbAudioInputMenu,
-        &usbAudioOutputMenu,
-    },
-};
 
 PLACE_SDRAM_BSS firmware::Version firmwareVersionMenu{STRING_FOR_FIRMWARE_VERSION, STRING_FOR_FIRMWARE_VER_MENU_TITLE};
 
@@ -1596,21 +1587,87 @@ PLACE_SDRAM_BSS HorizontalMenu dsClickFilterMenu{
     {&dsTransientMenu, &dsTransPitchMenu, &dsFilterTypeMenu, &dsResoMenu, &dsFilterDriveMenu, &dsDecimationMenu,
      &dsVelocityMenu},
 };
+// Two modulation slots reach the patch fields that aren't macros: pick a target, then patch an LFO or envelope to the
+// amount (select on it, or a mod source shortcut), as with any patched param
+PLACE_SDRAM_BSS dsm::ModSlotTarget dsModATargetMenu{STRING_FOR_DS_MOD_A_TARGET, 0};
+PLACE_SDRAM_BSS dsm::ModSlotAmount dsModAMenu{STRING_FOR_DS_MOD_A, 0};
+PLACE_SDRAM_BSS dsm::ModSlotTarget dsModBTargetMenu{STRING_FOR_DS_MOD_B_TARGET, 1};
+PLACE_SDRAM_BSS dsm::ModSlotAmount dsModBMenu{STRING_FOR_DS_MOD_B, 1};
+PLACE_SDRAM_BSS HorizontalMenu dsModMenu{
+    STRING_FOR_DS_MOD_PAGE,
+    {&dsModATargetMenu, &dsModAMenu, &dsModBTargetMenu, &dsModBMenu},
+};
+// Presets per drum: factory ones (in firmware) and the user's own (DRUMSYNTH folder on the card)
+PLACE_SDRAM_BSS dsm::PresetCategory dsPresetCategoryMenu{STRING_FOR_DS_CATEGORY};
+PLACE_SDRAM_BSS dsm::PresetBrowse dsPresetBrowseMenu{STRING_FOR_DS_PRESET};
+PLACE_SDRAM_BSS dsm::SavePreset dsSavePresetMenu{STRING_FOR_DS_SAVE_PRESET};
+PLACE_SDRAM_BSS Submenu dsPresetsMenu{
+    STRING_FOR_DS_PRESETS,
+    {&dsPresetCategoryMenu, &dsPresetBrowseMenu, &dsSavePresetMenu},
+};
 PLACE_SDRAM_BSS Submenu drumSynthMenu{
     STRING_FOR_DRUM_SYNTH,
-    {&dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu},
+    {&dsPresetsMenu, &dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu, &dsModMenu},
 };
 
-// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead
+// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead. Osc wave sits next to
+// the tuning, as WAV does on a drum machine's first page, rather than four menus down in Oscillators
 PLACE_SDRAM_BSS HorizontalMenu drumPageMenu{
     STRING_FOR_DRUM_PAGE,
-    {&masterTransposeMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu, &dsDecayMenu,
-     &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
+    {&masterTransposeMenu, &dsOscWaveMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu,
+     &dsDecayMenu, &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
 };
 
 PLACE_SDRAM_BSS Submenu soundEditorRootDrumActionsMenu{
     STRING_FOR_ACTIONS,
     {&drumNameEditMenu, &drumInitVoiceMenu, &sample0RecorderMenu, &sample1RecorderMenu},
+};
+
+// USB audio routing, per track: eight mono channels, four stereo pairs, and whether the track stays in the main mix.
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel1Menu{STRING_FOR_USB_CHANNEL_1, STRING_FOR_USB_CHANNEL_1,
+                                                         UsbRoute::CH1};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel2Menu{STRING_FOR_USB_CHANNEL_2, STRING_FOR_USB_CHANNEL_2,
+                                                         UsbRoute::CH2};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel3Menu{STRING_FOR_USB_CHANNEL_3, STRING_FOR_USB_CHANNEL_3,
+                                                         UsbRoute::CH3};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel4Menu{STRING_FOR_USB_CHANNEL_4, STRING_FOR_USB_CHANNEL_4,
+                                                         UsbRoute::CH4};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel5Menu{STRING_FOR_USB_CHANNEL_5, STRING_FOR_USB_CHANNEL_5,
+                                                         UsbRoute::CH5};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel6Menu{STRING_FOR_USB_CHANNEL_6, STRING_FOR_USB_CHANNEL_6,
+                                                         UsbRoute::CH6};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel7Menu{STRING_FOR_USB_CHANNEL_7, STRING_FOR_USB_CHANNEL_7,
+                                                         UsbRoute::CH7};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbChannel8Menu{STRING_FOR_USB_CHANNEL_8, STRING_FOR_USB_CHANNEL_8,
+                                                         UsbRoute::CH8};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbPair12Menu{STRING_FOR_USB_PAIR_12, STRING_FOR_USB_PAIR_12,
+                                                       UsbRoute::PAIR12};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbPair34Menu{STRING_FOR_USB_PAIR_34, STRING_FOR_USB_PAIR_34,
+                                                       UsbRoute::PAIR34};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbPair56Menu{STRING_FOR_USB_PAIR_56, STRING_FOR_USB_PAIR_56,
+                                                       UsbRoute::PAIR56};
+PLACE_SDRAM_BSS usb_audio::ChannelToggle usbPair78Menu{STRING_FOR_USB_PAIR_78, STRING_FOR_USB_PAIR_78,
+                                                       UsbRoute::PAIR78};
+PLACE_SDRAM_BSS usb_audio::MainToggle usbMainMenu{STRING_FOR_USB_MAIN, STRING_FOR_USB_MAIN};
+
+PLACE_SDRAM_BSS usb_audio::RoutingSubmenu usbRoutingMenu{
+    STRING_FOR_USB_ROUTING,
+    STRING_FOR_USB_ROUTING,
+    {
+        &usbChannel1Menu,
+        &usbChannel2Menu,
+        &usbChannel3Menu,
+        &usbChannel4Menu,
+        &usbChannel5Menu,
+        &usbChannel6Menu,
+        &usbChannel7Menu,
+        &usbChannel8Menu,
+        &usbPair12Menu,
+        &usbPair34Menu,
+        &usbPair56Menu,
+        &usbPair78Menu,
+        &usbMainMenu,
+    },
 };
 
 PLACE_SDRAM_BSS Submenu soundEditorRootMenu{
@@ -1643,6 +1700,7 @@ PLACE_SDRAM_BSS Submenu soundEditorRootMenu{
         &patchCablesMenu,
         &sequenceDirectionMenu,
         &outputMidiSubmenu,
+        &usbRoutingMenu,
     },
 };
 
@@ -1841,6 +1899,7 @@ PLACE_SDRAM_BSS menu_item::Submenu soundEditorRootMenuAudioClip{
         &audioClipSampleMenu,
         &audioClipAttackMenu,
         &priorityMenu,
+        &usbRoutingMenu,
     },
 };
 
@@ -1956,6 +2015,8 @@ PLACE_SDRAM_BSS reset_settings::Reset resetMidiFollowSettingsMenu{STRING_FOR_RES
                                                                   context_menu::ResetSettingsAction::MidiFollow};
 PLACE_SDRAM_BSS reset_settings::Reset resetMidiDevicesSettingsMenu{STRING_FOR_RESET_MIDI_DEVICES,
                                                                    context_menu::ResetSettingsAction::MidiDevices};
+PLACE_SDRAM_BSS reset_settings::Reset resetResumeDataMenu{STRING_FOR_RESET_RESUME_DATA,
+                                                          context_menu::ResetSettingsAction::ResumeData};
 PLACE_SDRAM_BSS reset_settings::Reset resetAllSettingsMenu{STRING_FOR_FACTORY_RESET,
                                                            context_menu::ResetSettingsAction::All};
 
@@ -1966,6 +2027,7 @@ PLACE_SDRAM_BSS Submenu resetSettingsSubmenu{
         &resetCommunityFeaturesSettingsMenu,
         &resetMidiFollowSettingsMenu,
         &resetMidiDevicesSettingsMenu,
+        &resetResumeDataMenu,
         &resetAllSettingsMenu,
     },
 };
@@ -1988,6 +2050,39 @@ PLACE_SDRAM_BSS menu_item::Submenu soundEditorRootMenuKitGlobalFX{
         &globalFiltersMenu,
         &globalFXMenu,
         &globalSidechainMenu,
+        &usbRoutingMenu,
+    },
+};
+
+// USB audio, per machine: the main mix on channels 1-2, the song's routing in one list, auto-routing and its
+// mono/stereo mode, a reset, then which returning pair joins the song, its level, and the delay compensation.
+PLACE_SDRAM_BSS usb_audio::MainMixOnUsb usbAudioMainMixMenu{STRING_FOR_USB_MAIN_MIX_ON_USB,
+                                                            STRING_FOR_USB_MAIN_MIX_ON_USB};
+PLACE_SDRAM_BSS usb_audio::RoutingList usbAudioRoutingListMenu{STRING_FOR_USB_ROUTING_LIST,
+                                                               STRING_FOR_USB_ROUTING_LIST};
+PLACE_SDRAM_BSS usb_audio::TrackDestination usbTrackDestinationMenu{STRING_FOR_USB_DESTINATION,
+                                                                    STRING_FOR_USB_DESTINATION};
+PLACE_SDRAM_BSS usb_audio::AutoRoute usbAudioAutoRouteMenu{STRING_FOR_USB_AUTO_ROUTE};
+PLACE_SDRAM_BSS usb_audio::TrackMode usbAudioTrackModeMenu{STRING_FOR_USB_TRACK_MODE, STRING_FOR_USB_TRACK_MODE};
+PLACE_SDRAM_BSS usb_audio::ResetRouting usbAudioResetRoutingMenu{STRING_FOR_USB_RESET_ROUTING};
+PLACE_SDRAM_BSS usb_audio::ReturnPair usbAudioReturnMenu{STRING_FOR_USB_RETURN, STRING_FOR_USB_RETURN};
+PLACE_SDRAM_BSS usb_audio::ReturnLevel usbAudioReturnLevelMenu{STRING_FOR_USB_RETURN_LEVEL,
+                                                               STRING_FOR_USB_RETURN_LEVEL};
+PLACE_SDRAM_BSS usb_audio::Compensation usbAudioCompensationMenu{STRING_FOR_USB_COMPENSATION,
+                                                                 STRING_FOR_USB_COMPENSATION};
+
+PLACE_SDRAM_BSS Submenu usbAudioSettingsMenu{
+    STRING_FOR_USB_AUDIO,
+    STRING_FOR_USB_AUDIO,
+    {
+        &usbAudioMainMixMenu,
+        &usbAudioRoutingListMenu,
+        &usbAudioAutoRouteMenu,
+        &usbAudioTrackModeMenu,
+        &usbAudioResetRoutingMenu,
+        &usbAudioReturnMenu,
+        &usbAudioReturnLevelMenu,
+        &usbAudioCompensationMenu,
     },
 };
 
@@ -1998,9 +2093,9 @@ PLACE_SDRAM_BSS Submenu settingsRootMenu{
         &settingsActionsSubmenu,
         &cvSelectionMenu,
         &gateSelectionMenu,
+        &usbAudioSettingsMenu,
         &triggerClockMenu,
         &midiMenu,
-        &usbAudioMenu,
         &defaultsSubmenu,
         &padsSubmenu,
         &sampleBrowserPreviewModeMenu,
