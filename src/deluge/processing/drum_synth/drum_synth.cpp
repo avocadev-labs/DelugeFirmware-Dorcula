@@ -21,6 +21,7 @@
 #include "modulation/automation/auto_param.h"
 #include "modulation/params/param_manager.h"
 #include "modulation/params/param_set.h"
+#include "processing/drum_synth/machines.h"
 #include "processing/sound/sound.h"
 #include "storage/storage_manager.h"
 #include <algorithm>
@@ -52,6 +53,21 @@ void deletePatch(gsl::owner<Patch*> patch) {
 	}
 }
 
+gsl::owner<MachineBank*> newMachineBank() {
+	void* memory = GeneralMemoryAllocator::get().allocLowSpeed(sizeof(MachineBank));
+	if (memory == nullptr) {
+		return nullptr;
+	}
+	return new (memory) MachineBank();
+}
+
+void deleteMachineBank(gsl::owner<MachineBank*> bank) {
+	if (bank != nullptr) {
+		bank->~MachineBank();
+		delugeDealloc(bank);
+	}
+}
+
 Patch* drumSynthPatchOf(const Sound& sound) {
 	if (sound.getSynthMode() == SynthMode::FM) {
 		return nullptr;
@@ -65,8 +81,10 @@ void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& 
 		const auto m = static_cast<Macro>(i);
 		ModelStackWithAutoParam* withParam = modelStack->getPatchedAutoParamFromId(macroParam(m));
 		if (withParam->autoParam != nullptr) {
-			withParam->autoParam->setCurrentValueInResponseToUserInput(macroPresetValue(patch[macroField(m, patch)]),
-			                                                           withParam);
+			// Not as user input: that records automation while recording, and with SHIFT held (the machine
+			// shortcut) it deletes the macro's automation instead
+			withParam->autoParam->setCurrentValueWithNoReversionOrRecording(
+			    withParam, macroPresetValue(patch[macroField(m, patch)]));
 		}
 	}
 }

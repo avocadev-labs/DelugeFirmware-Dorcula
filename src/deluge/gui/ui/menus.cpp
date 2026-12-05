@@ -1610,11 +1610,12 @@ PLACE_SDRAM_BSS Submenu drumSynthMenu{
     {&dsPresetsMenu, &dsModelMenu, &dsPlayMenu, &dsOscMenu, &dsEnvMenu, &dsClickFilterMenu, &dsModMenu},
 };
 
-// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead
+// On a drum-synth row the Drum page shows the drum synth's own sweep, decay and click instead. Osc wave sits next to
+// the tuning, as WAV does on a drum machine's first page, rather than four menus down in Oscillators
 PLACE_SDRAM_BSS HorizontalMenu drumPageMenu{
     STRING_FOR_DRUM_PAGE,
-    {&masterTransposeMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu, &dsDecayMenu,
-     &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
+    {&masterTransposeMenu, &dsOscWaveMenu, &dsFmMenu, &drumSweepMenu, &dsSweepMenu, &drumSweepTimeMenu, &drumDecayMenu,
+     &dsDecayMenu, &dsToneMenu, &drumClickMenu, &dsClickMenu, &noiseMenu, &clippingMenu, &dsDriveMenu, &foldMenu},
 };
 
 PLACE_SDRAM_BSS Submenu soundEditorRootDrumActionsMenu{
@@ -2014,6 +2015,8 @@ PLACE_SDRAM_BSS reset_settings::Reset resetMidiFollowSettingsMenu{STRING_FOR_RES
                                                                   context_menu::ResetSettingsAction::MidiFollow};
 PLACE_SDRAM_BSS reset_settings::Reset resetMidiDevicesSettingsMenu{STRING_FOR_RESET_MIDI_DEVICES,
                                                                    context_menu::ResetSettingsAction::MidiDevices};
+PLACE_SDRAM_BSS reset_settings::Reset resetResumeDataMenu{STRING_FOR_RESET_RESUME_DATA,
+                                                          context_menu::ResetSettingsAction::ResumeData};
 PLACE_SDRAM_BSS reset_settings::Reset resetAllSettingsMenu{STRING_FOR_FACTORY_RESET,
                                                            context_menu::ResetSettingsAction::All};
 
@@ -2024,6 +2027,7 @@ PLACE_SDRAM_BSS Submenu resetSettingsSubmenu{
         &resetCommunityFeaturesSettingsMenu,
         &resetMidiFollowSettingsMenu,
         &resetMidiDevicesSettingsMenu,
+        &resetResumeDataMenu,
         &resetAllSettingsMenu,
     },
 };

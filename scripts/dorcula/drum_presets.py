@@ -276,3 +276,59 @@ def values(model, changes):
 def value_list(preset):
     v = values(preset["model"], preset["changes"])
     return [v[k] for k in IDS]
+
+
+# Drum machines (SHIFT + SELECT on a drum-synth sound, src/deluge/processing/drum_synth/machines.h): browse order.
+# Each machine is one factory preset, chosen because its synthesis differs from the other machines of its family:
+# waveforms, FM or mix, transient type, filter type, repeat count or decimation (the unit tests check this). Machines
+# that would need DSP the engine doesn't have (acoustic models, resonators, FM snare) aren't listed.
+# (id, name, 4-letter name, preset). Ids go into saved files: never reuse or renumber one, only append.
+# fmt: off
+MACHINES = [
+    (0, "BD CLASSIC", "BDCL", "Boom 808"),
+    (1, "BD PUNCH", "BDPN", "Punch 909"),
+    (2, "BD HARD", "BDHD", "Hard 909"),
+    (3, "BD FM", "BDFM", "FM Thud"),
+    (4, "BD SUB", "BDSB", "Sub Weight"),
+    (5, "BD METAL", "BDMT", "Furnace Kick"),
+    (6, "BD NOISE", "BDNZ", "Noise Kick"),
+    (7, "BD CRUSH", "BDCR", "Crushed Kick"),
+    (8, "SD ANALOG", "SDAN", "Snare 808"),
+    (9, "SD PCM", "SDPC", "Snare 909"),
+    (10, "SD NOISE", "SDNZ", "Brush"),
+    (11, "SD METAL", "SDMT", "Metal Snare"),
+    (12, "SD INDUST", "SDIN", "Grind Snare"),
+    (13, "SD GLITCH", "SDGL", "Glitch Snare"),
+    (14, "CP ANALOG", "CPAN", "Clap 808"),
+    (15, "CP SNAP", "CPSN", "Snap Clap"),
+    (16, "CP MULTI", "CPMU", "Stutter Clap"),
+    (17, "CP DIGITAL", "CPDG", "Lofi Clap"),
+    (18, "CP METAL", "CPMT", "Metal Clap"),
+    (19, "CH ANALOG", "CHAN", "Hat 808"),
+    (20, "CH METAL", "CHMT", "Foundry Hat"),
+    (21, "CH FM", "CHFM", "FM Chip Hat"),
+    (22, "CH NOISE", "CHNZ", "Break Hat"),
+    (23, "CH DIGITAL", "CHDG", "Crush Hat"),
+    (24, "OH ANALOG", "OHAN", "Open 808"),
+    (25, "OH METAL", "OHMT", "Foundry Open"),
+    (26, "OH FM", "OHFM", "FM Open"),
+    (27, "OH NOISE", "OHNZ", "Steam Open"),
+    (28, "OH DIGITAL", "OHDG", "Crush Open"),
+    (29, "LT ANALOG", "LTAN", "Low Tom 808"),
+    (30, "LT PERC", "LTPC", "Tom 909"),
+    (31, "LT METAL", "LTMT", "Girder Tom"),
+    (32, "LT NOISE", "LTNZ", "Hex Tom"),
+    (33, "LT DIGITAL", "LTDG", "Bit Tom"),
+    (34, "RS ANALOG", "RSAN", "Rim 808"),
+    (35, "RS WOOD", "RSWD", "Block"),
+    (36, "RS CLICK", "RSCK", "Clave"),
+    (37, "RS METAL", "RSMT", "Anvil"),
+    (38, "RS BELL", "RSBL", "Cowbell"),
+    (39, "CY METAL", "CYMT", "Sheet Metal"),
+    (40, "CY ANALOG", "CYAN", "Crash 808"),
+    (41, "CY FM", "CYFM", "Ride Bell"),
+    (42, "CY NOISE", "CYNZ", "Splash"),
+    (43, "CY CHINA", "CYCH", "China"),
+    (44, "CY DIGITAL", "CYDG", "Trash Crash"),
+]
+# fmt: on

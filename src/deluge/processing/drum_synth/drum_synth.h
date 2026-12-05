@@ -35,6 +35,10 @@ class Sound;
 class ModelStackWithThreeMainThings;
 
 namespace deluge::drum_synth {
+struct MachineBank;
+}
+
+namespace deluge::drum_synth {
 
 using dsp::lxr::Model;
 using dsp::lxr::Modulation;
@@ -112,8 +116,8 @@ void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch&
 /// @return the Sound's drum-synth patch, or nullptr if OSC1 isn't a drum synth (FM synth mode has no OSC1 type)
 Patch* drumSynthPatchOf(const Sound& sound);
 
-/// Sets the six macro params to the values `patch` has for their fields, as a user knob move would (so it can be
-/// undone and recorded as automation).
+/// Sets the six macro params to the values `patch` has for their fields. Like the patch itself, this isn't undoable
+/// and isn't recorded as automation; existing automation stays and takes over again at its next node.
 /// @param modelStack the drum-synth Sound and its ParamManager
 /// @param patch the patch whose macro fields to copy
 void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& patch);
@@ -135,6 +139,10 @@ inline float pitchFactor(uint32_t phaseIncrement) {
 /// Patches live outside the Sound, allocated on first use
 gsl::owner<Patch*> newPatch(Model model);
 void deletePatch(gsl::owner<Patch*> patch);
+/// Machine banks (machines.h) too, allocated on the first machine change. newMachineBank returns nullptr if memory
+/// ran out.
+gsl::owner<MachineBank*> newMachineBank();
+void deleteMachineBank(gsl::owner<MachineBank*> bank);
 
 /// Voices come from fast memory, and released ones are kept for reuse. Returns nullptr if memory ran out.
 gsl::owner<Voice*> acquireVoice();
