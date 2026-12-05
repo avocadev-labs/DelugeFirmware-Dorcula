@@ -98,10 +98,10 @@ void Voice::setAsUnassigned(ModelStackWithSoundFlags* modelStack, bool deletingS
 	}
 }
 
-void Voice::unassignStuff(bool deletingSong) {
+void Voice::unassignStuff(bool deletingSong, bool restarting) {
 	for (int32_t s = 0; s < kNumSources; s++) {
 		for (int32_t u = 0; u < this->sound.numUnison; u++) {
-			unisonParts[u].sources[s].unassign(deletingSong);
+			unisonParts[u].sources[s].unassign(deletingSong, restarting);
 		}
 	}
 }

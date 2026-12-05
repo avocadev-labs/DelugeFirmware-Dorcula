@@ -102,7 +102,9 @@ struct Modulation {
 class Voice {
 public:
 	/// Start a hit. Resets the voice the way the LXR does on a trigger (envelope phases, oscillator phases,
-	/// filter state) and applies the patch.
+	/// filter state) and applies the patch. If a hit is still sounding, its next block is faded out under the new
+	/// hit's first block (kBlockSize samples, one control period) instead of being cut to zero in one sample: that
+	/// cut was a second attack on top of the new hit's own, heard as a flam on adjacent steps.
 	void trigger(const Patch& patch, uint8_t velocity, const Modulation& mod = {});
 
 	/// Renders `n` samples, generating a 64-sample block whenever the previous one is used up. `pitch` is the
@@ -114,7 +116,7 @@ public:
 	void render(int16_t* out, int32_t n, const Patch& patch, const Modulation& mod, float pitch);
 
 	/// Whether the hit has ended (amp envelope finished, last block played)
-	[[nodiscard]] bool finished() const { return done_ && blockPos_ >= kBlockSize; }
+	[[nodiscard]] bool finished() const { return done_ && blockPos_ >= kBlockSize && tailPos_ >= kBlockSize; }
 
 	/// One block, for tests that compare with the LXR block by block
 	void renderBlockForTest(int16_t* out, const Patch& patch, const Modulation& mod, float pitch) {
@@ -165,6 +167,13 @@ private:
 
 	alignas(4) int16_t block_[kBlockSize]{};
 	int32_t blockPos_ = kBlockSize;
+
+	// The previous hit's next block, faded out over the start of the new one (see trigger())
+	int16_t tail_[kBlockSize]{};
+	int32_t tailPos_ = kBlockSize;
+	bool started_ = false; // triggered before, so a hit may still be sounding
+	void renderHit(int16_t* out, int32_t n, const Patch& patch, const Modulation& mod, float pitch);
+	void mixTail(int16_t* out, int32_t n);
 
 	// What apply() last ran with: re-applying identical settings is skipped (it's about 17 instructions a sample)
 	Patch appliedPatch_{};

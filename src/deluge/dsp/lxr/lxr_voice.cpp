@@ -235,7 +235,17 @@ void Voice::apply(const Patch& p, const Modulation& m, float pitch) {
 }
 
 void Voice::trigger(const Patch& patch, uint8_t velocity, const Modulation& mod) {
+	int16_t tail[kBlockSize];
+	const bool handOver = started_ && !finished();
+	if (handOver) {
+		renderHit(tail, kBlockSize, appliedPatch_, appliedMod_, appliedPitch_);
+	}
 	*this = Voice{};
+	started_ = true;
+	if (handOver) {
+		std::copy(tail, tail + kBlockSize, tail_);
+		tailPos_ = 0;
+	}
 	apply(patch, mod, 1.f);
 	appliedPatch_ = patch;
 	appliedMod_ = mod;
@@ -451,7 +461,21 @@ void Voice::removeDc(int16_t* block) {
 	}
 }
 
+void Voice::mixTail(int16_t* out, int32_t n) {
+	for (int32_t i = 0; i < n && tailPos_ < kBlockSize; i++, tailPos_++) {
+		const int32_t faded = tail_[tailPos_] * (kBlockSize - tailPos_) / kBlockSize;
+		out[i] = static_cast<int16_t>(ssat16(out[i] + faded));
+	}
+}
+
 void Voice::render(int16_t* out, int32_t n, const Patch& patch, const Modulation& mod, float pitch) {
+	renderHit(out, n, patch, mod, pitch);
+	if (tailPos_ < kBlockSize) {
+		mixTail(out, n);
+	}
+}
+
+void Voice::renderHit(int16_t* out, int32_t n, const Patch& patch, const Modulation& mod, float pitch) {
 	while (n > 0) {
 		if (blockPos_ >= kBlockSize) {
 			if (done_) {
