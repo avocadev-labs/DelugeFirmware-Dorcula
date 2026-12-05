@@ -4,6 +4,7 @@ in_asm logs each translated block once; without a disassembler qemu prints its b
 per instruction) or `OBJD-T:` (Thumb: 2 bytes, or 4 when the first halfword starts 0b11101/0b11110/0b11111).
 exec logs every execution of a block by its guest PC. Instructions executed = sum over executions of the number of
 instructions in the block at that PC."""
+
 import re
 import sys
 
@@ -35,7 +36,9 @@ if __name__ == "__main__":
                 continue
             if line.startswith("OBJD-") and isinstance(current, int):
                 data = bytes.fromhex(line.split(":", 1)[1].strip())
-                block_insns[current] += len(data) // 4 if line.startswith("OBJD-A") else thumb_count(data)
+                block_insns[current] += (
+                    len(data) // 4 if line.startswith("OBJD-A") else thumb_count(data)
+                )
                 continue
             t = trace_re.match(line)
             if t:

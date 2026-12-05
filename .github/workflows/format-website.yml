@@ -10,6 +10,8 @@ on:
 permissions: {}
 jobs:
   formatting-check:
+    # The website is upstream's; this fork has no GitHub Pages, so the job is skipped here.
+    if: github.repository == 'SynthstromAudible/DelugeFirmware'
     name: Formatting Check
     runs-on: ubuntu-latest
     defaults:
