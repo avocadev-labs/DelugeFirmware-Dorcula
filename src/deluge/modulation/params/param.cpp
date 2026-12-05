@@ -29,12 +29,16 @@ namespace deluge::modulation::params {
 
 bool isParamBipolar(Kind kind, int32_t paramID) {
 	return (kind == Kind::PATCH_CABLE) || isParamPan(kind, paramID) || isParamPitch(kind, paramID)
-	       || isParamPitchBend(kind, paramID);
+	       || isParamPitchBend(kind, paramID) || isParamDrumModSlot(kind, paramID);
 }
 
 bool isParamPan(Kind kind, int32_t paramID) {
 	return (kind == Kind::PATCHED && paramID == LOCAL_PAN)
 	       || (kind == Kind::UNPATCHED_GLOBAL && paramID == UNPATCHED_PAN);
+}
+
+bool isParamDrumModSlot(Kind kind, int32_t paramID) {
+	return kind == Kind::PATCHED && (paramID == LOCAL_DRUM_MOD_A || paramID == LOCAL_DRUM_MOD_B);
 }
 
 bool isParamArpRhythm(Kind kind, int32_t paramID) {
@@ -137,6 +141,14 @@ char const* getPatchedParamShortName(ParamType type) {
 	    [LOCAL_OSC_A_WAVE_INDEX]         = "Osc1 wave",
 	    [LOCAL_OSC_B_WAVE_INDEX]         = "Osc2 wave",
 	    [LOCAL_PAN]                      = "Pan",
+	    [LOCAL_DRUM_FM]                   = "Drum FM",
+	    [LOCAL_DRUM_SWEEP]                = "Drum sweep",
+	    [LOCAL_DRUM_DECAY]                = "Drum decay",
+	    [LOCAL_DRUM_TONE]                 = "Drum tone",
+	    [LOCAL_DRUM_CLICK]                = "Drum click",
+	    [LOCAL_DRUM_DRIVE]                = "Drum drive",
+	    [LOCAL_DRUM_MOD_A]                = "Drum mod A",
+	    [LOCAL_DRUM_MOD_B]                = "Drum mod B",
 	    [LOCAL_LPF_FREQ]                 = "LPf freq",
 	    [LOCAL_PITCH_ADJUST]             = "Pitch",
 	    [LOCAL_OSC_A_PITCH_ADJUST]       = "Osc1 pitch",
@@ -226,6 +238,14 @@ char const* getPatchedParamDisplayName(int32_t p) {
 	    [LOCAL_OSC_A_WAVE_INDEX] = STRING_FOR_PARAM_LOCAL_OSC_A_WAVE_INDEX,
 	    [LOCAL_OSC_B_WAVE_INDEX] = STRING_FOR_PARAM_LOCAL_OSC_B_WAVE_INDEX,
 	    [LOCAL_PAN] = STRING_FOR_PARAM_LOCAL_PAN,
+	    [LOCAL_DRUM_FM] = STRING_FOR_PARAM_LOCAL_DRUM_FM,
+	    [LOCAL_DRUM_SWEEP] = STRING_FOR_PARAM_LOCAL_DRUM_SWEEP,
+	    [LOCAL_DRUM_DECAY] = STRING_FOR_PARAM_LOCAL_DRUM_DECAY,
+	    [LOCAL_DRUM_TONE] = STRING_FOR_PARAM_LOCAL_DRUM_TONE,
+	    [LOCAL_DRUM_CLICK] = STRING_FOR_PARAM_LOCAL_DRUM_CLICK,
+	    [LOCAL_DRUM_DRIVE] = STRING_FOR_PARAM_LOCAL_DRUM_DRIVE,
+	    [LOCAL_DRUM_MOD_A] = STRING_FOR_PARAM_LOCAL_DRUM_MOD_A,
+	    [LOCAL_DRUM_MOD_B] = STRING_FOR_PARAM_LOCAL_DRUM_MOD_B,
 	    [LOCAL_LPF_FREQ] = STRING_FOR_PARAM_LOCAL_LPF_FREQ,
 	    [LOCAL_PITCH_ADJUST] = STRING_FOR_PARAM_LOCAL_PITCH_ADJUST,
 	    [LOCAL_OSC_A_PITCH_ADJUST] = STRING_FOR_PARAM_LOCAL_OSC_A_PITCH_ADJUST,
@@ -646,6 +666,30 @@ constexpr char const* paramNameForFileConst(Kind const kind, ParamType const par
 
 		case LOCAL_PAN:
 			return "pan";
+
+		case LOCAL_DRUM_FM:
+			return "drumFm";
+
+		case LOCAL_DRUM_SWEEP:
+			return "drumSweep";
+
+		case LOCAL_DRUM_DECAY:
+			return "drumDecay";
+
+		case LOCAL_DRUM_TONE:
+			return "drumTone";
+
+		case LOCAL_DRUM_CLICK:
+			return "drumClick";
+
+		case LOCAL_DRUM_DRIVE:
+			return "drumDrive";
+
+		case LOCAL_DRUM_MOD_A:
+			return "drumModA";
+
+		case LOCAL_DRUM_MOD_B:
+			return "drumModB";
 
 		case LOCAL_MODULATOR_0_VOLUME:
 			return "modulator1Volume";

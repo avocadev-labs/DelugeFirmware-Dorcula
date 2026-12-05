@@ -2386,7 +2386,14 @@ void InstrumentClip::writeDataToFile(Serializer& writer, Song* song) {
 	Clip::writeDataToFile(writer, song);
 
 	// Community Firmware parameters (always write them after the official ones, just before closing the parent tag)
-	writer.writeAttribute("keyboardLayout", keyboardState.currentLayout);
+	// Older firmware has no drum piano layout, so it gets velocity drums
+	bool drumPiano = keyboardState.currentLayout == KeyboardLayoutType::KeyboardLayoutTypeDrumPiano;
+	writer.writeAttribute("keyboardLayout",
+	                      drumPiano ? KeyboardLayoutType::KeyboardLayoutTypeDrums : keyboardState.currentLayout);
+	if (drumPiano) {
+		writer.writeAttribute("drumPiano", 1);
+		writer.writeAttribute("drumPianoScrollOffset", keyboardState.drumPiano.scrollOffset);
+	}
 	writer.writeAttribute("keyboardRowInterval", keyboardState.isomorphic.rowInterval);
 	writer.writeAttribute("drumsScrollOffset", keyboardState.drums.scroll_offset);
 	writer.writeAttribute("drumsZoomLevel", keyboardState.drums.zoom_level);
@@ -2579,6 +2586,16 @@ someError:
 
 		else if (!strcmp(tagName, "drumsScrollOffset")) {
 			keyboardState.drums.scroll_offset = reader.readTagOrAttributeValueInt();
+		}
+
+		else if (!strcmp(tagName, "drumPiano")) {
+			if (reader.readTagOrAttributeValueInt()) {
+				keyboardState.currentLayout = KeyboardLayoutType::KeyboardLayoutTypeDrumPiano;
+			}
+		}
+
+		else if (!strcmp(tagName, "drumPianoScrollOffset")) {
+			keyboardState.drumPiano.scrollOffset = reader.readTagOrAttributeValueInt();
 		}
 
 		else if (!strcmp(tagName, "drumsZoomLevel")) {

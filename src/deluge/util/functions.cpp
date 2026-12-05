@@ -715,6 +715,9 @@ char const* oscTypeToString(OscType oscType) {
 	case OscType::DX7:
 		return "dx7";
 
+	case OscType::DRUM_SYNTH:
+		return "drumSynth"; // older firmware reads this as the default, triangle
+
 	default:
 		__builtin_unreachable();
 	}
@@ -754,6 +757,9 @@ OscType stringToOscType(char const* string) {
 	}
 	else if (!strcmp(string, "dx7")) {
 		return OscType::DX7;
+	}
+	else if (!strcmp(string, "drumSynth")) {
+		return OscType::DRUM_SYNTH;
 	}
 	else {
 		return OscType::TRIANGLE;
@@ -1203,9 +1209,6 @@ char const* inputChannelToString(AudioInputChannel inputChannel) {
 	case AudioInputChannel::BALANCED:
 		return "balanced";
 
-	case AudioInputChannel::USB:
-		return "usb";
-
 	case AudioInputChannel::MIX:
 		return "mix";
 
@@ -1214,6 +1217,24 @@ char const* inputChannelToString(AudioInputChannel inputChannel) {
 
 	case AudioInputChannel::SPECIFIC_OUTPUT:
 		return "specificTrack";
+
+	case AudioInputChannel::USB_1:
+		return "usb1";
+
+	case AudioInputChannel::USB_2:
+		return "usb2";
+
+	case AudioInputChannel::USB_3:
+		return "usb3";
+
+	case AudioInputChannel::USB_4:
+		return "usb4";
+
+	case AudioInputChannel::USB_1_2:
+		return "usb12";
+
+	case AudioInputChannel::USB_3_4:
+		return "usb34";
 
 	default: // AudioInputChannel::NONE
 		return "none";
@@ -1233,9 +1254,6 @@ AudioInputChannel stringToInputChannel(char const* string) {
 	else if (!strcmp(string, "balanced")) {
 		return AudioInputChannel::BALANCED;
 	}
-	else if (!strcmp(string, "usb")) {
-		return AudioInputChannel::USB;
-	}
 	else if (!strcmp(string, "mix")) {
 		return AudioInputChannel::MIX;
 	}
@@ -1244,6 +1262,25 @@ AudioInputChannel stringToInputChannel(char const* string) {
 	}
 	else if (!strcmp(string, "specificTrack")) {
 		return AudioInputChannel::SPECIFIC_OUTPUT;
+	}
+	else if (!strcmp(string, "usb1")) {
+		return AudioInputChannel::USB_1;
+	}
+	else if (!strcmp(string, "usb2")) {
+		return AudioInputChannel::USB_2;
+	}
+	else if (!strcmp(string, "usb3")) {
+		return AudioInputChannel::USB_3;
+	}
+	else if (!strcmp(string, "usb4")) {
+		return AudioInputChannel::USB_4;
+	}
+	// "usb" is upstream's stereo USB input (#5055), which this build carries on return channels 1-2
+	else if (!strcmp(string, "usb12") || !strcmp(string, "usb")) {
+		return AudioInputChannel::USB_1_2;
+	}
+	else if (!strcmp(string, "usb34")) {
+		return AudioInputChannel::USB_3_4;
 	}
 
 	else {

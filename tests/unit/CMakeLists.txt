@@ -74,6 +74,13 @@ file(GLOB_RECURSE deluge_SOURCES
         ../../src/deluge/io/midi/midi_queue.cpp
         # For FFT magnitude tests
         ../../src/deluge/util/fast_pythag.cpp
+        # For drum-synth tests
+        ../../src/deluge/dsp/lxr/lxr_dsp.cpp
+        ../../src/deluge/dsp/lxr/lxr_voice.cpp
+        ../../src/deluge/dsp/lxr/lxr_tables.cpp
+        ../../src/deluge/processing/drum_synth/macros.cpp
+        ../../src/deluge/processing/drum_synth/presets.cpp
+        ../../src/deluge/processing/drum_synth/machines.cpp
 )
 
 add_executable(UnitTests
@@ -82,6 +89,7 @@ add_executable(UnitTests
         lfo_tests.cpp
         scale_tests.cpp
         value_scaling_tests.cpp
+        drum_voice_defaults_tests.cpp
         clip_iterator_tests.cpp
         function_tests.cpp
         volume_param_gain_tests.cpp
@@ -99,6 +107,13 @@ add_executable(UnitTests
         waveform_peak_math_tests.cpp
         midi_queue_tests.cpp
         fast_pythag_tests.cpp
+        drum_synth_tests.cpp
+        usb_song_report_tests.cpp
+        drum_synth_timing_tests.cpp
+        drum_synth_modulation_tests.cpp
+        drum_piano_tests.cpp
+        drum_presets_tests.cpp
+        drum_machines_tests.cpp
 )
 add_test(NAME UnitTests
         COMMAND UnitTests)

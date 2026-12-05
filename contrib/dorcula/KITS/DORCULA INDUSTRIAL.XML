@@ -1,0 +1,865 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kit
+	firmwareVersion="c1.3.0"
+	earliestCompatibleFirmware="4.1.0-alpha"
+	lpfMode="24dB"
+	hpfMode="HPLadder"
+	filterRoute="H2L"
+	modFXType="none">
+	<defaultParams>
+	</defaultParams>
+	<soundSources>
+			<sound
+				name="Iron Kick"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="drum"
+					drumSynthPatch="001C3F00340400460000281E5F00373C000000024622066E14280000467F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x0D1A3468"
+						drumSweep="0x3F7EFDFB"
+						drumDecay="0xEEDDBB77"
+						drumTone="0x5DBB76ED"
+						drumClick="0x0D1A3468"
+						drumDrive="0x0D1A3468">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Furnace Kick"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="drum"
+					drumSynthPatch="01183F022404006400001E166E00462E000000055A22005A283C0000507F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x4993264C"
+						drumSweep="0x5DBB76ED"
+						drumDecay="0x0D1A3468"
+						drumTone="0x356AD5AB"
+						drumClick="0x356AD5AB"
+						drumDrive="0x2142850A">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Girder Tom"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="drum"
+					drumSynthPatch="03283F022F040032000132163C003C2E0000000000000250460000005A7F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0xE4C99327"
+						drumSweep="0xF8F1E3C8"
+						drumDecay="0xF8F1E3C8"
+						drumTone="0x2142850A"
+						drumClick="0x80000000"
+						drumDrive="0x356AD5AB">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Rust Snare"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="snare"
+					drumSynthPatch="01324000000400000000140F5A002D1E000000065022025F3250645573460000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x2B56AD5A"
+						drumSweep="0x356AD5AB"
+						drumDecay="0xDAB56AD6"
+						drumTone="0x3F7EFDFB"
+						drumClick="0x2142850A"
+						drumDrive="0x67CF9F3E">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Shrapnel Clap"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="snare"
+					drumSynthPatch="012D40000004000000000E0F511E320A04000000000002643C0073785A7F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x71E3C78F"
+						drumSweep="0x23468D1A"
+						drumDecay="0xE4C99327"
+						drumTone="0x4993264C"
+						drumClick="0x80000000"
+						drumDrive="0x356AD5AB">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Foundry Hat"
+				polyphonic="choke"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="hihat"
+					drumSynthPatch="035A3F0365047F6E500000000000060600110000000001691E000000507F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x5DBB76ED"
+						drumSweep="0x80000000"
+						drumDecay="0x8C183061"
+						drumTone="0x53A74E9D"
+						drumClick="0x80000000"
+						drumDrive="0x2142850A">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Foundry Open"
+				polyphonic="choke"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="hihat"
+					drumSynthPatch="035A3F0365047F6E500000000000060600280100000001691E000000507F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x5DBB76ED"
+						drumSweep="0x80000000"
+						drumDecay="0xD0A14286"
+						drumTone="0x53A74E9D"
+						drumClick="0x80000000"
+						drumDrive="0x2142850A">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Sheet Metal"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="cymbal"
+					drumSynthPatch="00503F00630357735F00000000004E1400000000000001552D000000557F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x67CF9F3E"
+						drumSweep="0x80000000"
+						drumDecay="0x1D3A74E9"
+						drumTone="0x2B56AD5A"
+						drumClick="0x80000000"
+						drumDrive="0x2B56AD5A">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Static Zap"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="drum"
+					drumSynthPatch="04643F0000040000000019167F00232E000000000000005A640000006E320000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x80000000"
+						drumSweep="0x7FFFFFFF"
+						drumDecay="0xC68D1A35"
+						drumTone="0x356AD5AB"
+						drumClick="0x80000000"
+						drumDrive="0x5DBB76ED">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Bitgrinder"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="drum"
+					drumSynthPatch="05213F045004003C000023165000322E000000094622007F0000000060194600" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0xF8F1E3C8"
+						drumSweep="0x2142850A"
+						drumDecay="0xE4C99327"
+						drumTone="0x7FFFFFFF"
+						drumClick="0x0D1A3468"
+						drumDrive="0x4183060C">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Anvil"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="cymbal"
+					drumSynthPatch="00463F0053005E5A4600000000003C00000000023C22013728000000467F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0x356AD5AB"
+						drumSweep="0x80000000"
+						drumDecay="0xF8F1E3C8"
+						drumTone="0xEEDDBB77"
+						drumClick="0xF8F1E3C8"
+						drumDrive="0x0D1A3468">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+			<sound
+				name="Piston Rim"
+				polyphonic="mono"
+				voicePriority="1"
+				mode="subtractive"
+				lpfMode="24dB"
+				hpfMode="HPLadder"
+				filterRoute="H2L"
+				maxVoices="4">
+				<osc1
+					type="drumSynth"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1"
+					drumSynthModel="snare"
+					drumSynthPatch="024640000004000000000F0F4600140A00000006642201463C007F14647F0000" />
+				<osc2
+					type="sine"
+					transpose="0"
+					cents="0"
+					retrigPhase="-1" />
+				<unison num="1" detune="8" spread="0" />
+				<defaultParams
+					oscAVolume="0x7FFFFFFF"
+					oscBVolume="0x80000000"
+					noiseVolume="0x80000000"
+					volume="0x4CCCCCA8"
+					pan="0x00000000"
+					lpfFrequency="0x7FFFFFFF"
+					lpfResonance="0x80000000"
+					hpfFrequency="0x80000000"
+					hpfResonance="0x80000000"
+					pitchAdjust="0x00000000"
+					oscAPitchAdjust="0x00000000"
+						drumFm="0xA850A143"
+						drumSweep="0x0D1A3468"
+						drumDecay="0xA850A143"
+						drumTone="0x0D1A3468"
+						drumClick="0x4993264C"
+						drumDrive="0x4993264C">
+					<envelope1
+						attack="0x80000000"
+						decay="0xE6666654"
+						sustain="0x7FFFFFFF"
+						release="0x7FFFFFFF" />
+					<patchCables>
+						<patchCable
+							source="velocity"
+							destination="volume"
+							amount="0x3FFFFFE8" />
+					</patchCables>
+				</defaultParams>
+				<modKnobs>
+					<modKnob controlsParam="pan" />
+					<modKnob controlsParam="volumePostFX" />
+					<modKnob controlsParam="drumFm" />
+					<modKnob controlsParam="drumTone" />
+					<modKnob controlsParam="drumDecay" />
+					<modKnob controlsParam="drumSweep" />
+					<modKnob controlsParam="delayFeedback" />
+					<modKnob controlsParam="delayRate" />
+					<modKnob controlsParam="reverbAmount" />
+					<modKnob controlsParam="volumePostReverbSend" patchAmountFromSource="compressor" />
+					<modKnob controlsParam="pitch" patchAmountFromSource="lfo1" />
+					<modKnob controlsParam="lfo1Rate" />
+					<modKnob controlsParam="drumClick" />
+					<modKnob controlsParam="stutterRate" />
+					<modKnob controlsParam="bitcrushAmount" />
+					<modKnob controlsParam="volume" patchAmountFromSource="velocity" />
+				</modKnobs>
+			</sound>
+	</soundSources>
+</kit>

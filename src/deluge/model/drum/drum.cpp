@@ -47,6 +47,11 @@ Drum::Drum(DrumType newType) : type(newType), arpeggiator(), arpSettings() {
 void Drum::writeDrumTagsToFile(Serializer& writer) {
 	// Called by subclasses to handle all the shared tags (except for MIDI commands).
 	writer.writeAttribute("name", drumName.c_str());
+	// Only when changed, so untouched kits save exactly as before
+	if (!piano.isDefault()) {
+		writer.writeAttribute("pianoMode", piano.mode == deluge::drum_piano::Mode::PRESET ? "preset" : "pitch");
+		writer.writeAttribute("pianoPitch", piano.pitch);
+	}
 }
 
 void Drum::writeMIDICommandsToFile(Serializer& writer) {
@@ -66,6 +71,15 @@ bool Drum::readDrumTagFromFile(Deserializer& reader, char const* tagName) {
 	else if (!strcmp(tagName, "midiInput")) {
 		midiInput.readNoteFromFile(reader);
 		reader.exitTag();
+	}
+	else if (!strcmp(tagName, "pianoMode")) {
+		piano.mode = strcmp(reader.readTagOrAttributeValue(), "preset") ? deluge::drum_piano::Mode::PITCH
+		                                                                : deluge::drum_piano::Mode::PRESET;
+		reader.exitTag("pianoMode");
+	}
+	else if (!strcmp(tagName, "pianoPitch")) {
+		piano.pitch = deluge::drum_piano::shiftedPitch(reader.readTagOrAttributeValueInt(), 0);
+		reader.exitTag("pianoPitch");
 	}
 	else {
 		return false;

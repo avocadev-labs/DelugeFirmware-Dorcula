@@ -19,6 +19,7 @@
 #include "definitions_cxx.hpp"
 #include "extern.h"
 #include "gui/l10n/l10n.h"
+#include "gui/menu_item/drum_synth/drum_synth.h"
 #include "gui/ui/browser/sample_browser.h"
 #include "gui/ui/sound_editor.h"
 #include "gui/ui_timer_manager.h"
@@ -234,6 +235,7 @@ void AudioRecorder::process() {
 			else {
 				// We want to attach that Sample to a Source right away...
 				soundEditor.currentSound->killAllVoices();
+				deluge::gui::menu_item::drum_synth::leaveDrumSynthIfActive(OscType::SAMPLE);
 				soundEditor.currentSource->setOscType(OscType::SAMPLE);
 				soundEditor.currentMultiRange->getAudioFileHolder()->filePath.set(&recorder->sample->filePath);
 				soundEditor.currentMultiRange->getAudioFileHolder()->setAudioFile(

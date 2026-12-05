@@ -83,6 +83,15 @@ public:
 
 	virtual NotesState& getNotesState() { return currentNotesState; }
 
+	/// Kit layouts whose notes aren't kit row indexes say which row a held note plays
+	virtual int32_t kitRowForNote(uint8_t note) { return note; }
+
+	/// Kit layouts can sound some notes themselves instead of auditioning the kit row
+	/// @param note a note from getNotesState()
+	/// @param velocity the note's velocity, 0 for a note-off
+	/// @return true if the layout sounded or released the note, false to audition kitRowForNote() as usual
+	virtual bool soundKitNote(uint8_t note, uint8_t velocity) { return false; }
+
 	virtual void checkNewInstrument(Instrument* newInstrument) {}
 
 protected:

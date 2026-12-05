@@ -109,6 +109,10 @@ public:
 	inline void set(RuntimeFeatureSettingType type, uint32_t value) { settings[type].value = value; }
 
 	inline const char* getStartupSong() { return startupSong.get(); }
+	inline uint32_t getResumeFloor() const { return resumeFloor; }
+	/// The startup modes that follow the current song (last opened, last saved, instant resume) call this when a song
+	/// is loaded or saved: it becomes the startup song, and snapshots older than it stop counting.
+	void rememberCurrentSong();
 	void init();
 	void factoryReset(bool showPopup = true);
 	void readSettingsFromFile();
@@ -117,6 +121,7 @@ public:
 protected:
 	std::array<RuntimeFeatureSetting, RuntimeFeatureSettingType::MaxElement> settings = {};
 	String startupSong;
+	uint32_t resumeFloor = 0; // see instant_resume::nextSequence()
 
 private:
 	ResizeableArray unknownSettings;

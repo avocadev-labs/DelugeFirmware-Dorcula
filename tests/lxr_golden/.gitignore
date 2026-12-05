@@ -1,0 +1,4 @@
+obj_*/
+*.elf
+wav/
+link_*.err

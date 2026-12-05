@@ -27,6 +27,12 @@ class ParamManagerForTimeline;
 class WaveTable;
 class SampleHolder;
 class DxPatch;
+namespace deluge::dsp::lxr {
+struct Patch;
+}
+namespace deluge::drum_synth {
+struct MachineBank;
+}
 
 class Source {
 public:
@@ -46,6 +52,11 @@ public:
 
 	DxPatch* dxPatch;
 	bool dxPatchChanged = false;
+
+	/// Settings of the drum-synth engine, allocated when the oscillator is first set to DRUM_SYNTH
+	deluge::dsp::lxr::Patch* drumSynthPatch = nullptr;
+	/// The drum synth's machines (drum_synth/machines.h), allocated on the first SHIFT + SELECT machine change
+	deluge::drum_synth::MachineBank* drumMachineBank = nullptr;
 	SampleRepeatMode repeatMode;
 
 	int8_t timeStretchAmount;
@@ -69,6 +80,8 @@ public:
 	void setOscType(OscType newType);
 
 	DxPatch* ensureDxPatch();
+	deluge::dsp::lxr::Patch* ensureDrumSynthPatch();
+	deluge::drum_synth::MachineBank* ensureDrumMachineBank();
 
 private:
 	void destructAllMultiRanges();

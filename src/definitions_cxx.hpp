@@ -368,11 +368,13 @@ enum class OscType : uint8_t {
 	INPUT_L,
 	INPUT_R,
 	INPUT_STEREO,
+	/// The drum-synth engine (dsp/lxr, ported from the LXR-02). Last, so no existing value moves.
+	DRUM_SYNTH,
 };
 
 constexpr OscType kLastRingmoddableOscType = OscType::WAVETABLE;
 constexpr int32_t kNumOscTypesRingModdable = util::to_underlying(kLastRingmoddableOscType) + 1;
-constexpr int32_t kNumOscTypes = util::to_underlying(OscType::INPUT_STEREO) + 1;
+constexpr int32_t kNumOscTypes = util::to_underlying(OscType::DRUM_SYNTH) + 1;
 
 /** Integer index into Sound::lfoConfig[].
  *
@@ -868,14 +870,54 @@ enum class AudioInputChannel {
 	RIGHT,
 	STEREO,
 	BALANCED,
-	USB, // Stereo audio from a USB host (drivers/usb/usb_audio.h)
 	MIX,
 	OUTPUT,
 	SPECIFIC_OUTPUT,
 	OFFLINE_OUTPUT, // special output only used with offline stem exporting
+	// Audio arriving over USB. Past the internal options, because everything below them reads the codec input.
+	// In the order the USB input menu lists them.
+	USB_1,
+	USB_2,
+	USB_3,
+	USB_4,
+	USB_1_2,
+	USB_3_4,
 };
 
 constexpr AudioInputChannel AUDIO_INPUT_CHANNEL_FIRST_INTERNAL_OPTION = AudioInputChannel::MIX;
+
+/// Whether this input is one of the USB return channels or pairs.
+constexpr bool isUsbReturnInput(AudioInputChannel channel) {
+	return channel >= AudioInputChannel::USB_1 && channel <= AudioInputChannel::USB_3_4;
+}
+
+/// Which single return channel an input names, 1-based. Zero for a pair, and for anything that is not USB.
+constexpr uint32_t usbReturnMonoChannelOf(AudioInputChannel channel) {
+	switch (channel) {
+	case AudioInputChannel::USB_1:
+		return 1;
+	case AudioInputChannel::USB_2:
+		return 2;
+	case AudioInputChannel::USB_3:
+		return 3;
+	case AudioInputChannel::USB_4:
+		return 4;
+	default:
+		return 0;
+	}
+}
+
+/// Which return pair an input names, 1-based. Zero for a single channel, and for anything that is not USB.
+constexpr uint32_t usbReturnPairOf(AudioInputChannel channel) {
+	switch (channel) {
+	case AudioInputChannel::USB_1_2:
+		return 1;
+	case AudioInputChannel::USB_3_4:
+		return 2;
+	default:
+		return 0;
+	}
+}
 
 enum class ActionResult {
 	DEALT_WITH,
@@ -1080,6 +1122,7 @@ enum KeyboardLayoutType : uint8_t {
 	KeyboardLayoutTypeChordLibrary,
 	KeyboardLayoutTypeDrums,
 	KeyboardLayoutTypeNorns,
+	KeyboardLayoutTypeDrumPiano, // Saved as KeyboardLayoutTypeDrums plus a flag, so older firmware can load the song
 	KeyboardLayoutTypeMaxElement // Keep as boundary
 };
 
@@ -1122,8 +1165,9 @@ enum class ClipType {
 
 enum class LaunchStyle { DEFAULT, FILL, ONCE };
 
-enum class StartupSongMode { BLANK, TEMPLATE, LASTOPENED, LASTSAVED };
-constexpr auto kNumStartupSongMode = util::to_underlying(StartupSongMode::LASTSAVED) + 1;
+// New modes go at the end: the mode is saved as its number, and firmware that doesn't know a number starts blank
+enum class StartupSongMode { BLANK, TEMPLATE, LASTOPENED, LASTSAVED, INSTANT_RESUME };
+constexpr auto kNumStartupSongMode = util::to_underlying(StartupSongMode::INSTANT_RESUME) + 1;
 
 /// @brief What the screensaver shows once the idle timeout expires. OLED only.
 ///

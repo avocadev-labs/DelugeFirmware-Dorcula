@@ -82,6 +82,7 @@
 #include "modulation/patch/patch_cable_set.h"
 #include "playback/mode/playback_mode.h"
 #include "playback/playback_handler.h"
+#include "processing/drum_synth/drum_synth.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/engines/cv_engine.h"
 #include "processing/sound/sound_drum.h"
@@ -123,7 +124,7 @@ const uint32_t mutePadActionUIModes[] = {UI_MODE_NOTES_PRESSED, UI_MODE_AUDITION
 
 const uint32_t verticalScrollUIModes[] = {UI_MODE_NOTES_PRESSED, UI_MODE_AUDITIONING, UI_MODE_RECORD_COUNT_IN, 0};
 
-constexpr int32_t kNumNonGlobalParamsForAutomation = 83;
+constexpr int32_t kNumNonGlobalParamsForAutomation = 91;
 constexpr int32_t kNumGlobalParamsForAutomation = 39;
 
 // synth and kit rows FX - sorted in the order that Parameters are scrolled through on the display
@@ -157,6 +158,15 @@ const std::array<std::pair<params::Kind, ParamType>, kNumNonGlobalParamsForAutom
     {params::Kind::UNPATCHED_SOUND, params::UNPATCHED_SAMPLE_RATE_REDUCTION},
     {params::Kind::UNPATCHED_SOUND, params::UNPATCHED_BITCRUSHING},
     {params::Kind::PATCHED, params::LOCAL_FOLD},
+    // Drum synth macros and modulation slots (only offered when OSC1 is a drum synth)
+    {params::Kind::PATCHED, params::LOCAL_DRUM_FM},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_SWEEP},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_DECAY},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_TONE},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_CLICK},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_DRIVE},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_MOD_A},
+    {params::Kind::PATCHED, params::LOCAL_DRUM_MOD_B},
     // OSC 1 Volume, Pitch, Pulse Width, Carrier Feedback, Wave Index
     {params::Kind::PATCHED, params::LOCAL_OSC_A_VOLUME},
     {params::Kind::PATCHED, params::LOCAL_OSC_A_PITCH_ADJUST},
@@ -243,6 +253,28 @@ const std::array<std::pair<params::Kind, ParamType>, kNumNonGlobalParamsForAutom
     // Mono Expression: Z - Channel Pressure
     {params::Kind::EXPRESSION, Expression::Z_PRESSURE},
 }};
+
+// Whether the clip's sound (a synth, or a kit's selected row) has no use for a param of the list above: portamento on
+// kit rows, and the drum synth's params unless OSC1 is a drum synth
+static bool isNonGlobalParamUnavailable(Clip* clip, params::Kind kind, ParamType id) {
+	if (kind == params::Kind::UNPATCHED_SOUND && id == params::UNPATCHED_PORTAMENTO) {
+		return clip->output->type == OutputType::KIT;
+	}
+	if (kind == params::Kind::PATCHED && deluge::drum_synth::isDrumSynthParam(id)) {
+		const Sound* sound = nullptr;
+		if (clip->output->type == OutputType::SYNTH) {
+			sound = static_cast<SoundInstrument*>(clip->output);
+		}
+		else if (clip->output->type == OutputType::KIT) {
+			Drum* drum = static_cast<Kit*>(clip->output)->selectedDrum;
+			if (drum != nullptr && drum->type == DrumType::SOUND) {
+				sound = static_cast<SoundDrum*>(drum);
+			}
+		}
+		return sound == nullptr || !sound->playsDrumSynth();
+	}
+	return false;
+}
 
 // global FX - sorted in the order that Parameters are scrolled through on the display
 // used with kit affect entire, audio clips, and arranger
@@ -2771,19 +2803,15 @@ void AutomationView::selectNonGlobalParam(int32_t offset, Clip* clip) {
 	if (!foundPatchCable) {
 		auto idx = getNextSelectedParamArrayPosition(offset, clip->lastSelectedParamArrayPosition,
 		                                             kNumNonGlobalParamsForAutomation);
-		{
+		// Step over params this sound has no use for
+		for (int32_t skipped = 0; offset != 0 && skipped < kNumNonGlobalParamsForAutomation; skipped++) {
 			auto [kind, id] = nonGlobalParamsForAutomation[idx];
-			if ((clip->output->type == OutputType::KIT) && (kind == params::Kind::UNPATCHED_SOUND)
-			    && (id == params::UNPATCHED_PORTAMENTO)) {
-				if (offset < 0) {
-					offset -= 1;
-				}
-				else if (offset > 0) {
-					offset += 1;
-				}
-				idx = getNextSelectedParamArrayPosition(offset, clip->lastSelectedParamArrayPosition,
-				                                        kNumNonGlobalParamsForAutomation);
+			if (!isNonGlobalParamUnavailable(clip, kind, id)) {
+				break;
 			}
+			offset += (offset < 0) ? -1 : 1;
+			idx = getNextSelectedParamArrayPosition(offset, clip->lastSelectedParamArrayPosition,
+			                                        kNumNonGlobalParamsForAutomation);
 		}
 
 		// did we reach beginning or end of list?

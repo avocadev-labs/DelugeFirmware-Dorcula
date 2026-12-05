@@ -20,6 +20,7 @@
 #include "definitions_cxx.hpp"
 #include "dsp/dx/engine.h"
 #include "dsp/filter/filter_set.h"
+#include "dsp/lxr/lxr_voice.h"
 #include "dsp/oscillators/sine_osc.h"
 #include "dsp/timestretch/time_stretcher.h"
 #include "dsp/util.hpp"
@@ -36,6 +37,7 @@
 #include "modulation/params/param_set.h"
 #include "modulation/patch/patch_cable_set.h"
 #include "playback/playback_handler.h"
+#include "processing/drum_synth/drum_synth.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/live/live_pitch_shifter.h"
 #include "processing/render_wave.h"
@@ -96,10 +98,10 @@ void Voice::setAsUnassigned(ModelStackWithSoundFlags* modelStack, bool deletingS
 	}
 }
 
-void Voice::unassignStuff(bool deletingSong) {
+void Voice::unassignStuff(bool deletingSong, bool restarting) {
 	for (int32_t s = 0; s < kNumSources; s++) {
 		for (int32_t u = 0; u < this->sound.numUnison; u++) {
-			unisonParts[u].sources[s].unassign(deletingSong);
+			unisonParts[u].sources[s].unassign(deletingSong, restarting);
 		}
 	}
 }
@@ -2405,6 +2407,51 @@ dontUseCache: {}
 						}
 					} while (oscBufferPos != oscBufferEnd);
 				}
+			}
+		}
+		else if (sound.sources[s].oscType == OscType::DRUM_SYNTH) [[unlikely]] {
+			deluge::dsp::lxr::Voice* drumVoice = voiceUnisonPartSource->drumSynthVoice;
+			const deluge::dsp::lxr::Patch* stored = sound.sources[s].drumSynthPatch;
+			if (drumVoice == nullptr || stored == nullptr) {
+				goto instantUnassign;
+			}
+			{
+				deluge::dsp::lxr::Patch patch;
+				deluge::dsp::lxr::Modulation mod;
+				deluge::drum_synth::effectivePatch(*stored, paramFinalValues.data(), patch, mod);
+				const float pitch = deluge::drum_synth::pitchFactor(phaseIncrement);
+
+				// The engine works in int16 (which is part of its sound). Scale it like a full-scale wave from
+				// dsp::Oscillator: sample << 16, times the source amplitude (vqdmulh).
+				int32_t sourceAmplitudeNow = sourceAmplitude;
+				int16_t drumBuf[deluge::dsp::lxr::kBlockSize];
+				for (int32_t done = 0; done < numSamples;) {
+					const int32_t chunk = std::min<int32_t>(numSamples - done, deluge::dsp::lxr::kBlockSize);
+					drumVoice->render(drumBuf, chunk, patch, mod, pitch);
+					if (stereoBuffer) {
+						for (int32_t i = 0; i < chunk; i++) {
+							sourceAmplitudeNow += amplitudeIncrement;
+							const int32_t amplified =
+							    multiply_32x32_rshift32(static_cast<int32_t>(drumBuf[i]) << 16, sourceAmplitudeNow)
+							    << 1;
+							oscBuffer[((done + i) << 1)] += multiply_32x32_rshift32(amplified, amplitudeL) << 2;
+							oscBuffer[((done + i) << 1) + 1] += multiply_32x32_rshift32(amplified, amplitudeR) << 2;
+						}
+					}
+					else {
+						for (int32_t i = 0; i < chunk; i++) {
+							sourceAmplitudeNow += amplitudeIncrement;
+							oscBuffer[done + i] +=
+							    multiply_32x32_rshift32(static_cast<int32_t>(drumBuf[i]) << 16, sourceAmplitudeNow)
+							    << 1;
+						}
+					}
+					done += chunk;
+				}
+			}
+			// The drum-synth amp envelope has finished: the hit is over, whatever ENV1 is doing
+			if (drumVoice->finished()) {
+				goto instantUnassign;
 			}
 		}
 		else if (sound.sources[s].oscType == OscType::DX7) {

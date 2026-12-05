@@ -34,6 +34,10 @@ struct KeyboardStateDrums {
 	int32_t zoom_level = 8;
 };
 
+struct KeyboardStateDrumPiano {
+	int32_t scrollOffset = 0; // the kit row on the bottom row of pads
+};
+
 constexpr int32_t kDefaultInKeyRowInterval = 3;
 struct KeyboardStateInKey {
 	// Init scales have 7 elements, multipled by three octaves gives us C1 as first pad
@@ -69,6 +73,7 @@ struct KeyboardState {
 
 	KeyboardStateIsomorphic isomorphic;
 	KeyboardStateDrums drums;
+	KeyboardStateDrumPiano drumPiano;
 	KeyboardStateInKey inKey;
 	KeyboardStatePiano piano;
 	KeyboardStateChord chord;

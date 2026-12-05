@@ -26,6 +26,7 @@ enum class ResetSettingsAction {
 	CommunityFeatures,
 	MidiFollow,
 	MidiDevices,
+	ResumeData,
 	All,
 };
 
