@@ -23,6 +23,7 @@
 #include "io/midi/midi_follow.h"
 #include "model/settings/runtime_feature_settings.h"
 #include "storage/flash_storage.h"
+#include "storage/instant_resume.h"
 
 namespace deluge::gui::context_menu {
 
@@ -58,6 +59,9 @@ bool ResetSettings::acceptCurrentOption() {
 		break;
 	case ResetSettingsAction::MidiDevices:
 		MIDIDeviceManager::factoryReset();
+		break;
+	case ResetSettingsAction::ResumeData:
+		instant_resume::clearRecoveryData();
 		break;
 	case ResetSettingsAction::All:
 		Deluge::factoryReset();

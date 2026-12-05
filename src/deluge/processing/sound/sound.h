@@ -237,6 +237,10 @@ public:
 
 	virtual bool isDrum() { return false; }
 	void setupAsSample(ParamManagerForTimeline* paramManager);
+	/// Whether OSC1 is a drum synth that's playing: the drum-synth params (params::LOCAL_DRUM_*) only apply then
+	[[nodiscard]] bool playsDrumSynth() const {
+		return sources[0].oscType == OscType::DRUM_SYNTH && synthMode != SynthMode::FM;
+	}
 	/// Sets up a new Sound as a drum-synth voice playing `patch`: macros on the gold knobs, ENV1 as a gate, as the
 	/// example drum-synth kit saves its rows. Returns INSUFFICIENT_RAM if the patch couldn't be allocated.
 	Error setupAsDrumSynth(ParamManagerForTimeline* paramManager, const deluge::dsp::lxr::Patch& patch);

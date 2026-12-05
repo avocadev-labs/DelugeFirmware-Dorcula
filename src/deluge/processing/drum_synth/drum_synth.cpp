@@ -17,8 +17,11 @@
 #include "processing/drum_synth/drum_synth.h"
 #include "memory/general_memory_allocator.h"
 #include "memory/memory_allocator_interface.h"
+#include "model/model_stack.h"
+#include "modulation/automation/auto_param.h"
 #include "modulation/params/param_manager.h"
 #include "modulation/params/param_set.h"
+#include "processing/drum_synth/machines.h"
 #include "processing/sound/sound.h"
 #include "storage/storage_manager.h"
 #include <algorithm>
@@ -48,6 +51,47 @@ void deletePatch(gsl::owner<Patch*> patch) {
 		patch->~Patch();
 		delugeDealloc(patch);
 	}
+}
+
+gsl::owner<MachineBank*> newMachineBank() {
+	void* memory = GeneralMemoryAllocator::get().allocLowSpeed(sizeof(MachineBank));
+	if (memory == nullptr) {
+		return nullptr;
+	}
+	return new (memory) MachineBank();
+}
+
+void deleteMachineBank(gsl::owner<MachineBank*> bank) {
+	if (bank != nullptr) {
+		bank->~MachineBank();
+		delugeDealloc(bank);
+	}
+}
+
+Patch* drumSynthPatchOf(const Sound& sound) {
+	if (sound.getSynthMode() == SynthMode::FM) {
+		return nullptr;
+	}
+	const Source& source = sound.sources[0];
+	return source.oscType == OscType::DRUM_SYNTH ? source.drumSynthPatch : nullptr;
+}
+
+void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& patch) {
+	for (int32_t i = 0; i < kNumMacros; i++) {
+		const auto m = static_cast<Macro>(i);
+		ModelStackWithAutoParam* withParam = modelStack->getPatchedAutoParamFromId(macroParam(m));
+		if (withParam->autoParam != nullptr) {
+			// Not as user input: that records automation while recording, and with SHIFT held (the machine
+			// shortcut) it deletes the macro's automation instead
+			withParam->autoParam->setCurrentValueWithNoReversionOrRecording(
+			    withParam, macroPresetValue(patch[macroField(m, patch)]));
+		}
+	}
+}
+
+void loadPatch(ModelStackWithThreeMainThings* modelStack, Patch& stored, const Patch& patch) {
+	stored = withModSlotTargets(patch, stored);
+	setMacrosFromPatch(modelStack, patch);
 }
 
 gsl::owner<Voice*> acquireVoice() {
@@ -89,9 +133,7 @@ void assignKnobs(Sound& sound) {
 			pair[1].paramDescriptor.setToHaveParamOnly(macroParam(Macro::SWEEP));
 			pair[0].paramDescriptor.setToHaveParamOnly(macroParam(Macro::DECAY));
 		}
-		else if (isParam(pair[1], params::GLOBAL_LFO_FREQ_1)
-		         && pair[0].paramDescriptor.isSetToParamAndSource(params::LOCAL_PITCH_ADJUST,
-		                                                          PatchSource::LFO_GLOBAL_1)) {
+		else if (isParam(pair[1], params::LOCAL_LPF_FREQ) && isParam(pair[0], params::LOCAL_LPF_RESONANCE)) {
 			pair[1].paramDescriptor.setToHaveParamOnly(macroParam(Macro::TONE));
 			pair[0].paramDescriptor.setToHaveParamOnly(macroParam(Macro::FM));
 		}
@@ -108,8 +150,8 @@ void unassignKnobs(Sound& sound) {
 			pair[0].paramDescriptor.setToHaveParamOnly(params::LOCAL_ENV_0_RELEASE);
 		}
 		else if (isParam(pair[1], macroParam(Macro::TONE)) && isParam(pair[0], macroParam(Macro::FM))) {
-			pair[1].paramDescriptor.setToHaveParamOnly(params::GLOBAL_LFO_FREQ_1);
-			pair[0].paramDescriptor.setToHaveParamAndSource(params::LOCAL_PITCH_ADJUST, PatchSource::LFO_GLOBAL_1);
+			pair[1].paramDescriptor.setToHaveParamOnly(params::LOCAL_LPF_FREQ);
+			pair[0].paramDescriptor.setToHaveParamOnly(params::LOCAL_LPF_RESONANCE);
 		}
 		else if (isParam(pair[0], macroParam(Macro::CLICK))) {
 			pair[0].paramDescriptor.setToHaveParamOnly(params::UNPATCHED_START + params::UNPATCHED_PORTAMENTO);

@@ -57,6 +57,8 @@ Source::~Source() {
 	}
 	deluge::drum_synth::deletePatch(drumSynthPatch);
 	drumSynthPatch = nullptr;
+	deluge::drum_synth::deleteMachineBank(drumMachineBank);
+	drumMachineBank = nullptr;
 	destructAllMultiRanges();
 }
 
@@ -310,6 +312,13 @@ deluge::dsp::lxr::Patch* Source::ensureDrumSynthPatch() {
 		drumSynthPatch = deluge::drum_synth::newPatch(deluge::dsp::lxr::Model::DRUM);
 	}
 	return drumSynthPatch;
+}
+
+deluge::drum_synth::MachineBank* Source::ensureDrumMachineBank() {
+	if (drumMachineBank == nullptr) {
+		drumMachineBank = deluge::drum_synth::newMachineBank();
+	}
+	return drumMachineBank;
 }
 
 DxPatch* Source::ensureDxPatch() {

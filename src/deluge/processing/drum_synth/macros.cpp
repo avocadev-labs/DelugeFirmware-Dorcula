@@ -22,12 +22,6 @@
 
 namespace deluge::drum_synth {
 
-namespace {
-// Linear (feedback) params' final values run from 0 to twice their neutral value (5931642, see getParamNeutralValue)
-// over the menu range
-constexpr float kLinearFullScale = 2.f * 5931642.f;
-} // namespace
-
 Patch::Id macroField(Macro m, const Patch& patch) {
 	switch (m) {
 	case Macro::FM:
@@ -45,16 +39,43 @@ Patch::Id macroField(Macro m, const Patch& patch) {
 	}
 }
 
-float macroValue01(Macro m, int32_t finalValue) {
-	if (kMacroSlots[static_cast<int32_t>(m)].hybrid) {
-		// hybrid: the preset value p gives p / 2; menu 0..50 spans -2^30..2^30
-		return static_cast<float>(finalValue) * (1.f / 2147483648.f) + 0.5f;
+Patch::Id modSlotTarget(const Patch& patch, int32_t slot) {
+	const uint8_t stored = patch[kModSlotTargetFields[slot]];
+	for (Patch::Id target : kModTargets) {
+		if (stored == target + 1 && Patch::isUsed(patch.model, target)) {
+			return target;
+		}
 	}
-	return static_cast<float>(finalValue) * (1.f / kLinearFullScale);
+	return static_cast<Patch::Id>(Patch::kNumParams);
+}
+
+void setModSlotTarget(Patch& patch, int32_t slot, Patch::Id target) {
+	patch[kModSlotTargetFields[slot]] = target < Patch::kNumParams ? target + 1 : 0;
+}
+
+Patch reinitPatch(const Patch& old, Model model) {
+	return withModSlotTargets(Patch::init(model), old);
+}
+
+Patch withModSlotTargets(const Patch& patch, const Patch& routing) {
+	Patch out = patch;
+	for (Patch::Id field : kModSlotTargetFields) {
+		out[field] = routing[field];
+	}
+	return out;
+}
+
+float macroValue01(int32_t finalValue) {
+	// Hybrid params: the preset value p gives p / 2, and cables add, saturating at +-2^30. Menu 0..50 spans -2^30..2^30
+	return static_cast<float>(finalValue) * (1.f / 2147483648.f) + 0.5f;
+}
+
+float modSlotOffset127(int32_t finalValue) {
+	return static_cast<float>(finalValue) * (127.f / 1073741824.f);
 }
 
 int32_t macroPresetValue(uint8_t value127) {
-	// Both param kinds put the macro at p / 2^32 + 0.5 when no cables are patched
+	// With no cables patched, a hybrid param puts the macro at p / 2^32 + 0.5
 	const double v01 = value127 / 127.0;
 	const double p = (v01 - 0.5) * 4294967296.0;
 	return static_cast<int32_t>(std::clamp(p, -2147483648.0, 2147483647.0));
@@ -68,20 +89,17 @@ uint8_t macroValue127(int32_t presetValue) {
 void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch& out, Modulation& mod) {
 	out = stored;
 	mod = Modulation{};
-	float* const targets[kNumMacros] = {&mod.fmAmount,   &mod.pitchAmount,     &mod.decay,
-	                                    &mod.filterFreq, &mod.transientVolume, &mod.drive};
 	for (int32_t i = 0; i < kNumMacros; i++) {
-		const auto m = static_cast<Macro>(i);
-		const Patch::Id field = macroField(m, stored);
-		const float v01 = macroValue01(m, paramFinalValues[kMacroSlots[i].param]);
+		const Patch::Id field = macroField(static_cast<Macro>(i), stored);
 		// The voice adds Modulation to the patch field and clamps to 0-127: zero the field, carry the value
 		out[field] = 0;
-		*targets[i] = std::clamp(v01, 0.f, 1.f) * 127.f;
+		mod[field] = std::clamp(macroValue01(paramFinalValues[kMacroParams[i]]), 0.f, 1.f) * 127.f;
 	}
-	if (stored.model == Model::SNARE) {
-		// The snare's mix isn't one of the voice's modulated fields: resolve it here
-		out[Patch::SNARE_MIX] = static_cast<uint8_t>(mod.fmAmount + 0.5f);
-		mod.fmAmount = 0;
+	for (int32_t slot = 0; slot < kNumModSlots; slot++) {
+		const Patch::Id target = modSlotTarget(stored, slot);
+		if (target < Patch::kNumParams) {
+			mod[target] += modSlotOffset127(paramFinalValues[kModSlotParams[slot]]);
+		}
 	}
 }
 

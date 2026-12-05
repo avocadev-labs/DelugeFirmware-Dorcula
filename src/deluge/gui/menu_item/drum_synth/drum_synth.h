@@ -42,10 +42,9 @@ Patch* currentPatch();
 /// release) so the drum-synth envelope shapes every hit. Used when OSC1 becomes a drum synth and by "Init drum voice".
 void initSoundForDrumSynth(bool resetPatch);
 
-/// Call before changing the type of the source being edited. If it's a drum-synth OSC1 becoming something else,
-/// gives back what the drum synth borrowed: the six macro params go back to their defaults (pulse width and wave
-/// index centred, FM feedback off) with their automation and patch cables removed, and the gold knobs it moved go
-/// back. ENV1 is left as it is.
+/// Call before changing the type of the source being edited. If it's a drum-synth OSC1 becoming something else, the
+/// gold knobs it moved go back. The drum-synth params keep their values, automation and cables, which do nothing
+/// until OSC1 is a drum synth again. ENV1 is left as it is.
 void leaveDrumSynthIfActive(OscType newType);
 
 /// One 0-127 setting of the patch
@@ -94,6 +93,39 @@ public:
 
 private:
 	Macro macro_;
+};
+
+/// Which patch field a modulation slot plays: Off, or one of the continuous fields the model uses
+/// (drum_synth::kModTargets)
+class ModSlotTarget final : public Selection {
+public:
+	ModSlotTarget(l10n::String name, int32_t slot) : Selection(name), slot_(slot) {}
+	void readCurrentValue() override;
+	void writeCurrentValue() override;
+	deluge::vector<std::string_view> getOptions(OptType optType) override;
+	bool isRelevant(ModControllableAudio* modControllable, int32_t whichThing) const override;
+
+private:
+	int32_t slot_;
+};
+
+/// A modulation slot's amount: an offset (-25 to 25, 0 = none) on its target field. Patch an LFO or envelope to it
+/// for modulation; shown once the slot has a target.
+class ModSlotAmount final : public patched_param::Integer {
+public:
+	ModSlotAmount(l10n::String name, int32_t slot)
+	    : patched_param::Integer(name, name, deluge::drum_synth::kModSlotParams[slot], RenderingStyle::PAN),
+	      slot_(slot) {}
+	bool isRelevant(ModControllableAudio* modControllable, int32_t whichThing) const override;
+
+protected:
+	[[nodiscard]] int32_t getMaxValue() const override { return kMaxMenuRelativeValue; }
+	[[nodiscard]] int32_t getMinValue() const override { return kMinMenuRelativeValue; }
+	int32_t getFinalValue() override;
+	void readCurrentValue() override;
+
+private:
+	int32_t slot_;
 };
 
 /// Wraps a menu item so it only shows when OSC1 is *not* a drum synth: the Drum page's envelope-based sweep and
