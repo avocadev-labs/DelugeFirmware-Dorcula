@@ -15,56 +15,78 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 #include "processing/drum_synth/machines.h"
-#include "processing/drum_synth/drum_machine_rows.h"
 #include <algorithm>
-#include <iterator>
 
 namespace deluge::drum_synth {
 
-// The drum machine's rows are in category order, so machine n starts as row n
-static_assert(std::size(kDrumMachineRows) == kNumCategories);
-
 namespace {
 
-constexpr std::array<const char*, kNumCategories> kMachineCodes{"BD", "SD", "CP", "CH", "OH", "LT", "RS", "CY"};
+constexpr uint64_t bit(int32_t machine) {
+	return uint64_t{1} << machine;
+}
 
-constexpr uint8_t bit(int32_t machine) {
-	return static_cast<uint8_t>(1u << machine);
+/// Position of the machine with this file id, or -1
+int32_t machineWithId(uint8_t id) {
+	for (int32_t i = 0; i < kNumMachines; i++) {
+		if (kMachineTable[i].id == id) {
+			return i;
+		}
+	}
+	return -1;
 }
 
 } // namespace
 
-const char* machineCode(Category machine) {
-	return kMachineCodes[std::min(static_cast<int32_t>(machine), kNumCategories - 1)];
+const MachineDef& machineDef(int32_t machine) {
+	return kMachineTable[std::clamp<int32_t>(machine, 0, kNumMachines - 1)];
 }
 
-Patch defaultMachinePatch(Category machine) {
-	const DrumMachineRow& row = kDrumMachineRows[std::min(static_cast<int32_t>(machine), kNumCategories - 1)];
-	return Patch{row.model, row.values};
+Patch defaultMachinePatch(int32_t machine) {
+	const MachineDef& def = machineDef(machine);
+	return factoryPresets(def.category)[def.preset].patch();
+}
+
+int32_t machineForPatch(const Patch& patch) {
+	const Category category = guessCategory(patch);
+	const int32_t preset = findFactoryPreset(category, patch);
+	int32_t firstOfCategory = 0;
+	for (int32_t i = kNumMachines - 1; i >= 0; i--) {
+		if (kMachineTable[i].category == category) {
+			if (kMachineTable[i].preset == preset) {
+				return i;
+			}
+			firstOfCategory = i;
+		}
+	}
+	return firstOfCategory;
 }
 
 Patch switchMachine(MachineBank& bank, const Patch& livePatch, int32_t offset) {
-	const int32_t from = static_cast<int32_t>(bank.current);
+	const int32_t from = std::clamp<int32_t>(bank.current, 0, kNumMachines - 1);
 	bank.patches[from] = livePatch;
 	bank.visited |= bit(from);
 
-	const int32_t to = ((from + offset) % kNumCategories + kNumCategories) % kNumCategories;
-	bank.current = static_cast<Category>(to);
-	return (bank.visited & bit(to)) ? bank.patches[to] : defaultMachinePatch(bank.current);
+	const int32_t to = ((from + offset) % kNumMachines + kNumMachines) % kNumMachines;
+	bank.current = to;
+	return (bank.visited & bit(to)) ? bank.patches[to] : defaultMachinePatch(to);
 }
 
 int32_t writeMachineBank(const MachineBank& bank, std::span<uint8_t, kMachineBankMaxBytes> out) {
 	int32_t length = 0;
 	out[length++] = Patch::kNumParams;
-	out[length++] = static_cast<uint8_t>(bank.current);
-	out[length++] = bank.visited;
-	for (int32_t i = 0; i < kNumCategories; i++) {
+	out[length++] = machineDef(bank.current).id;
+	const int32_t countPos = length++;
+	uint8_t count = 0;
+	for (int32_t i = 0; i < kNumMachines; i++) {
 		if (bank.visited & bit(i)) {
+			out[length++] = kMachineTable[i].id;
 			out[length++] = static_cast<uint8_t>(bank.patches[i].model);
 			std::ranges::copy(bank.patches[i].values, out.begin() + length);
 			length += Patch::kNumParams;
+			count++;
 		}
 	}
+	out[countPos] = count;
 	return length;
 }
 
@@ -74,28 +96,26 @@ void readMachineBank(std::span<const uint8_t> bytes, MachineBank& bank) {
 		return;
 	}
 	const int32_t storedParams = bytes[0];
-	bank.current = static_cast<Category>(bytes[1] < kNumCategories ? bytes[1] : 0);
-	const uint8_t visited = bytes[2];
+	bank.current = std::max<int32_t>(machineWithId(bytes[1]), 0);
+	const int32_t count = bytes[2];
 
 	size_t pos = 3;
-	for (int32_t i = 0; i < kNumCategories; i++) {
-		if (!(visited & bit(i))) {
-			continue;
+	for (int32_t n = 0; n < count; n++) {
+		if (pos + 2 + storedParams > bytes.size()) {
+			return; // cut short: this machine and the ones after it start from their presets
 		}
-		if (pos + 1 + storedParams > bytes.size()) {
-			return; // cut short: this machine and the ones after it start from their defaults
-		}
-		const uint8_t model = bytes[pos];
-		if (model < static_cast<uint8_t>(dsp::lxr::Model::kNumModels)) {
+		const int32_t machine = machineWithId(bytes[pos]);
+		const uint8_t model = bytes[pos + 1];
+		if (machine >= 0 && model < static_cast<uint8_t>(dsp::lxr::Model::kNumModels)) {
 			Patch patch = Patch::init(static_cast<dsp::lxr::Model>(model));
 			const int32_t numToCopy = std::min<int32_t>(storedParams, Patch::kNumParams);
 			for (int32_t p = 0; p < numToCopy; p++) {
-				patch.values[p] = std::min(bytes[pos + 1 + p], Patch::maxValue(static_cast<Patch::Id>(p)));
+				patch.values[p] = std::min(bytes[pos + 2 + p], Patch::maxValue(static_cast<Patch::Id>(p)));
 			}
-			bank.patches[i] = patch;
-			bank.visited |= bit(i);
+			bank.patches[machine] = patch;
+			bank.visited |= bit(machine);
 		}
-		pos += 1 + storedParams;
+		pos += 2 + storedParams;
 	}
 }
 

@@ -25,11 +25,21 @@ namespace deluge::drum_synth {
 
 /// SHIFT + SELECT in clip and keyboard views. If the clip's current sound is a drum synth (a synth track whose OSC1
 /// is the drum synth, or a kit's selected row when not affecting the entire kit), changes that sound's machine
-/// (machines.h) and shows its name. Other rows and tracks are untouched.
+/// (machines.h) and shows its name until SHIFT is released. While stopped, a kit row also plays one short hit. Other
+/// rows and tracks are untouched.
 /// @param clip the current clip
 /// @param modelStack the current clip's model stack
 /// @param offset select encoder movement: positive for the next machine, negative for the previous one
 /// @return false if the clip has no such sound, so the caller browses presets as usual
 bool switchMachineOfClip(InstrumentClip& clip, ModelStackWithTimelineCounter* modelStack, int32_t offset);
+
+/// SHIFT + BACK while browsing machines: goes back to the machine the sound had at the first turn of SHIFT + SELECT.
+/// @param clip the current clip
+/// @param modelStack the current clip's model stack
+/// @return false if no browse is under way for the clip's sound, so BACK does what it usually does
+bool revertMachineBrowse(InstrumentClip& clip, ModelStackWithTimelineCounter* modelStack);
+
+/// Releasing SHIFT keeps the machine browsed to and clears its name from the display.
+void endMachineBrowse();
 
 } // namespace deluge::drum_synth

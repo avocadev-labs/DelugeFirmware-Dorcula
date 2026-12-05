@@ -508,8 +508,9 @@ cardError:
 	currentSong->name.set(&enteredText);
 	currentSong->dirPath.set(&currentDir);
 
-	if (FlashStorage::defaultStartupSongMode == StartupSongMode::LASTSAVED) {
-		runtimeFeatureSettings.writeSettingsToFile();
+	if (FlashStorage::defaultStartupSongMode == StartupSongMode::LASTSAVED
+	    || FlashStorage::defaultStartupSongMode == StartupSongMode::INSTANT_RESUME) {
+		runtimeFeatureSettings.rememberCurrentSong();
 	}
 	// While we're at it, save MIDI devices if there's anything new to save.
 	MIDIDeviceManager::writeDevicesToFile();

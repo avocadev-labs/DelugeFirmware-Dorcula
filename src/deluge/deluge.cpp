@@ -66,6 +66,7 @@
 #include "scheduler_api.h"
 #include "storage/audio/audio_file_manager.h"
 #include "storage/flash_storage.h"
+#include "storage/instant_resume.h"
 #include "storage/smsysex.h"
 #include "storage/storage_manager.h"
 #include "util/misc.h"
@@ -408,10 +409,8 @@ void setupBlankSong() {
 	AudioEngine::mustUpdateReverbParamsBeforeNextRender = true;
 }
 
-/// Can only happen after settings, which includes default settings, have been read
-void setupStartupSong() {
-
-	auto startupSongMode = FlashStorage::defaultStartupSongMode;
+namespace {
+void loadStartupSong(StartupSongMode startupSongMode) {
 	auto defaultSongFullPath = "SONGS/DEFAULT.XML";
 	auto filename =
 	    startupSongMode == StartupSongMode::TEMPLATE ? defaultSongFullPath : runtimeFeatureSettings.getStartupSong();
@@ -499,6 +498,22 @@ void setupStartupSong() {
 	default:
 		return;
 	}
+}
+} // namespace
+
+/// Can only happen after settings, which includes default settings, have been read
+void setupStartupSong() {
+	auto startupSongMode = FlashStorage::defaultStartupSongMode;
+	if (startupSongMode == StartupSongMode::INSTANT_RESUME) {
+		if (deluge::instant_resume::restoreSession()) {
+			deluge::instant_resume::startupFinished();
+			return;
+		}
+		// No snapshot since the last song was loaded or saved: that song, like LAST OPENED
+		startupSongMode = StartupSongMode::LASTOPENED;
+	}
+	loadStartupSong(startupSongMode);
+	deluge::instant_resume::startupFinished();
 }
 
 void setupOLED() {
@@ -592,6 +607,9 @@ void registerTasks() {
 	// formerly part of cluster loading (why? no idea), actions undo/redo midi commands
 	addRepeatingTask([]() { playbackHandler.slowRoutine(); }, p++, 0.01, 0.09, 0.1, "playback slow routine",
 	                 RESOURCE_SD);
+	// Writes the INSTANT RESUME snapshot once the song has settled; it decides itself whether one is due
+	addRepeatingTask(&deluge::instant_resume::snapshotRoutine, p++, 1.0, 1.0, 5.0, "instant resume snapshot",
+	                 RESOURCE_SD | RESOURCE_SD_ROUTINE);
 	// 31-39: Idle priority (40 for dyn tasks)
 	p = 31;
 	addRepeatingTask(&(PIC::flush), p++, 0.001, 0.001, 0.02, "PIC flush", RESOURCE_NONE);

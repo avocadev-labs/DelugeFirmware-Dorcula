@@ -116,8 +116,8 @@ void effectivePatch(const Patch& stored, const int32_t* paramFinalValues, Patch&
 /// @return the Sound's drum-synth patch, or nullptr if OSC1 isn't a drum synth (FM synth mode has no OSC1 type)
 Patch* drumSynthPatchOf(const Sound& sound);
 
-/// Sets the six macro params to the values `patch` has for their fields, as a user knob move would (so it can be
-/// undone and recorded as automation).
+/// Sets the six macro params to the values `patch` has for their fields. Like the patch itself, this isn't undoable
+/// and isn't recorded as automation; existing automation stays and takes over again at its next node.
 /// @param modelStack the drum-synth Sound and its ParamManager
 /// @param patch the patch whose macro fields to copy
 void setMacrosFromPatch(ModelStackWithThreeMainThings* modelStack, const Patch& patch);
