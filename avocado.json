@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/avocadev-labs/AvocadoSync/main/docs/avocado.schema.json",
+  "id": "deluge-firmware",
+  "name": "Deluge Firmware (Dorcula)",
+  "type": "firmware",
+  "summary": "Custom Deluge firmware image. Copy to the SD card and flash by hand.",
+  "repository": "avocadev-labs/DelugeFirmware-Dorcula",
+  "platforms": [
+    "Synthstrom Deluge"
+  ],
+  "tags": [
+    "FIRMWARE",
+    "SYNTH",
+    "DRUM"
+  ],
+  "icon": "assets/DelugeLogo.png",
+  "manualOnly": true,
+  "architectures": [
+    "arm64"
+  ],
+  "components": [
+    {
+      "kind": "file",
+      "path": "Deluge Firmware",
+      "destination": "~/Downloads/AvocadoSync"
+    }
+  ]
+}
